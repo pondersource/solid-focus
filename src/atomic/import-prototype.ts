@@ -6,14 +6,14 @@ import Workspace from '@/models/Workspace';
 import { DEFAULT_COLOR } from '@/utils/theme';
 
 import { documentKey } from './documents';
-import type { openDriveDocuments } from './documents';
-import { collection } from './engine';
+import type { DriveDocuments } from './documents';
+import { workspaceCollection } from './engine';
 
-type Documents = Awaited<ReturnType<typeof openDriveDocuments<EngineDocument>>>;
+type Documents = DriveDocuments<EngineDocument>;
 
 export async function importPrototypeTasks(tasks: ReturnType<Documents['prototypeTasks']>): Promise<void> {
     for await (const task of tasks) {
-        const workspaceUrl = collection + await documentKey('workspace:' + task.workspace) + '/';
+        const workspaceUrl = workspaceCollection + await documentKey('workspace:' + task.workspace) + '/';
         const listUrl = workspaceUrl + await documentKey('list:' + task.list) + '/';
         const taskUrl = listUrl + await documentKey('task:' + task.subject) + '#it';
 

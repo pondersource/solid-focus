@@ -1,9 +1,15 @@
-import { Router } from '@aerogel/plugin-routing';
+import { Router, defineRoutes } from '@aerogel/plugin-routing';
 import { UI, bootServices, setMarkdownRouter } from '@aerogel/core';
 import type { Plugin } from '@aerogel/core';
 import { RouterLink, createMemoryHistory, createRouter } from 'vue-router';
 
-import { bindings, routes } from '@/pages';
+import LandingGetStarted from '@/pages/landing/components/LandingGetStarted.vue';
+import { bindings, workspaceRoute } from '@/pages/workspace/routing';
+
+const routes = defineRoutes([
+    { name: 'home', path: '/', component: LandingGetStarted },
+    workspaceRoute,
+]);
 
 export function driveRouting(): Plugin {
     return {

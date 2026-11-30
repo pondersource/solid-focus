@@ -1,3 +1,4 @@
+import { Buffer } from 'node:buffer';
 import { URL, fileURLToPath } from 'node:url';
 
 import Aerogel, { AerogelResolver } from '@aerogel/vite';
@@ -25,6 +26,10 @@ function inlineDriveStyles(): Plugin {
                 if (styles.length !== 1) this.error('The Focus drive bundle must contain one stylesheet.');
                 entry.code = 'const focusAtomicCss = ' + JSON.stringify(String(styles[0].source)) + ';\n' + entry.code;
                 delete bundle[styles[0].fileName];
+
+                if (Buffer.byteLength(entry.code) > 4 * 1024 * 1024) {
+                    this.error('Atomic catalog modules are limited to 4 MiB.');
+                }
 
                 if (Object.values(bundle).some((file) => file.type === 'chunk' && file !== entry)) {
                     this.error('The Focus drive bundle must not contain extra JavaScript chunks.');

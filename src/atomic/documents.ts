@@ -42,7 +42,16 @@ interface DocumentRecord<T> {
     document: T;
 }
 
-export async function openDriveDocuments<T extends object>(store: DriveStore) {
+export interface DriveDocuments<T> {
+    prototypeTasks(): AsyncGenerator<PrototypeTask>;
+    read(id: string): Promise<T | undefined>;
+    list(collection: string): Promise<Record<string, T>>;
+    create(record: DocumentRecord<T>, title: string, alreadyExists: () => Error): Promise<void>;
+    update(id: string, change: (document: T) => { document: T; title: string }, notFound: () => Error): Promise<void>;
+    delete(id: string, notFound: () => Error): Promise<void>;
+}
+
+export async function openDriveDocuments<T extends object>(store: DriveStore): Promise<DriveDocuments<T>> {
     const { table, rowClass } = await store.getData();
     if (!table || !rowClass) throw new Error('Focus needs an Atomic task table.');
 
@@ -54,7 +63,9 @@ export async function openDriveDocuments<T extends object>(store: DriveStore) {
             const subjects = await store.query({ property, value, page, pageSize });
             if (!subjects.length) return;
             for (const subject of subjects) {
-                if (seen.has(subject)) throw new Error('The Focus table changed while it was being read. Reload Focus.');
+                if (seen.has(subject)) {
+                    throw new Error('The Focus table changed while it was being read. Reload Focus.');
+                }
                 seen.add(subject);
             }
 
@@ -102,7 +113,7 @@ export async function openDriveDocuments<T extends object>(store: DriveStore) {
 
     function serialize(operation: () => Promise<void>) {
         const result = pending.then(operation);
-        pending = result.catch(() => {});
+        pending = result.catch(() => undefined);
         return result;
     }
 
@@ -145,7 +156,9 @@ export async function openDriveDocuments<T extends object>(store: DriveStore) {
                 if (row.get(shortname) !== await documentKey(record.id)) {
                     throw new Error('The Atomic row does not match the Focus document.');
                 }
-                if (Object.hasOwn(documents, record.id)) throw new Error('The Atomic table contains duplicate Focus documents.');
+                if (Object.hasOwn(documents, record.id)) {
+                    throw new Error('The Atomic table contains duplicate Focus documents.');
+                }
                 documents[record.id] = record.document;
             }
             return documents;
@@ -186,7 +199,7 @@ export async function openDriveDocuments<T extends object>(store: DriveStore) {
     };
 }
 
-export async function documentKey(id: string) {
+export async function documentKey(id: string): Promise<string> {
     const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(id));
     const hex = Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, '0'));
     return 'focus-' + hex.join('');

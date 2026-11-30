@@ -1,42 +1,18 @@
-import { defineRouteBindings, defineRoutes } from '@aerogel/plugin-routing';
+import { defineRoutes } from '@aerogel/plugin-routing';
 
-import { atomicMode } from '@/atomic/mode';
 import Workspaces from '@/services/Workspaces';
-import { listName } from '@/utils/display';
-import type TasksList from '@/models/TasksList';
-import type WorkspaceModel from '@/models/Workspace';
 
 import Landing from './landing/Landing.vue';
-import LandingGetStarted from './landing/components/LandingGetStarted.vue';
-import Workspace from './workspace/Workspace.vue';
+import { workspaceRoute } from './workspace/routing';
 
-export const bindings = defineRouteBindings({
-    workspace(slug) {
-        return Workspaces.all.find((model) => model.slug === slug) ?? null;
-    },
-    async list(slug, { workspace }: { workspace?: WorkspaceModel }) {
-        const lists = await workspace?.loadRelationIfUnloaded<TasksList[]>('lists');
-
-        return lists?.find((model) => model.slug === slug);
-    },
-});
+export { bindings } from './workspace/routing';
 
 export const routes = defineRoutes([
     {
         name: 'home',
         path: '/',
-        component: atomicMode ? LandingGetStarted : Landing,
-        beforeEnter: atomicMode ? undefined : () => Workspaces.open(),
+        component: Landing,
+        beforeEnter: () => Workspaces.open(),
     },
-    {
-        name: 'workspace',
-        path: '/:workspace/:list?',
-        component: Workspace,
-        title(params) {
-            const { workspace, list } = params as { list?: TasksList; workspace: WorkspaceModel };
-            const pageList = list ?? workspace;
-
-            return pageList && listName(pageList);
-        },
-    },
+    workspaceRoute,
 ]);

@@ -11,7 +11,7 @@ import App from './src/App.vue';
 import { useFrameStorage } from './src/atomic/browser-storage';
 import { openDriveDocuments } from './src/atomic/documents';
 import type { DriveStore } from './src/atomic/documents';
-import { collection, driveEngine } from './src/atomic/engine';
+import { workspaceCollection, driveEngine } from './src/atomic/engine';
 import { importPrototypeTasks } from './src/atomic/import-prototype';
 import { driveRouting } from './src/atomic/routing';
 import directives from './src/components/directives';
@@ -27,7 +27,7 @@ export async function view({ root, store }: { root: HTMLElement; store: DriveSto
     setEngine(driveEngine(documents));
     bootSolidModels();
     bootModelsFromViteGlob(import.meta.glob(['@/models/*', '!**/*.test.ts'], { eager: true }));
-    Workspace.collection = collection;
+    Workspace.collection = workspaceCollection;
     await importPrototypeTasks(documents.prototypeTasks());
 
     document.documentElement.classList.add('size-full');

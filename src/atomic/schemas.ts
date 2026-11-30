@@ -37,13 +37,18 @@ export const focusSchemas = {
                 this.setAttribute('name', this.getAttribute('description'));
             },
             beforeSave(this: SchemaModel): void {
-                this.setAttribute('status', schema + (this.getAttribute('completedAt') ? 'CompletedActionStatus' : 'PotentialActionStatus'));
+                const status = this.getAttribute('completedAt') ? 'CompletedActionStatus' : 'PotentialActionStatus';
+            this.setAttribute('status', schema + status);
             },
         },
     },
     legacyTask: {
         rdfsClass: 'lifecycle:Task',
-        rdfContexts: { lifecycle: 'http://purl.org/vocab/lifecycle/schema#', cal: ical, purl: 'http://purl.org/dc/terms/' },
+        rdfContexts: {
+            lifecycle: 'http://purl.org/vocab/lifecycle/schema#',
+            cal: ical,
+            purl: 'http://purl.org/dc/terms/',
+        },
         history: true,
         tombstone: false,
         defaultResourceHash: '',

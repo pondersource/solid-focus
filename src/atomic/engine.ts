@@ -1,17 +1,21 @@
 import { DocumentAlreadyExists, DocumentNotFound, EngineHelper } from 'soukai';
 import type { Engine, EngineDocument, EngineFilters, EngineUpdates } from 'soukai';
 
-import type { openDriveDocuments } from './documents';
+import type { DriveDocuments } from './documents';
 
-export const collection = 'https://focus.storage.pondersource.invalid/tasks/';
+export const workspaceCollection = 'https://focus.storage.pondersource.invalid/tasks/';
 
-export function driveEngine(documents: Awaited<ReturnType<typeof openDriveDocuments<EngineDocument>>>): Engine {
+export function driveEngine(documents: DriveDocuments<EngineDocument>): Engine {
     const helper = new EngineHelper();
 
     return {
         async create(collection, document, id) {
             const key = helper.obtainDocumentId(id);
-            await documents.create({ collection, id: key, document }, title(document, key), () => new DocumentAlreadyExists(key));
+            await documents.create(
+                { collection, id: key, document },
+                title(document, key),
+                () => new DocumentAlreadyExists(key),
+            );
             return key;
         },
         async readOne(collection, id) {

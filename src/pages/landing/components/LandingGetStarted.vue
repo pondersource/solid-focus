@@ -41,7 +41,12 @@
             </AdvancedOptions>
 
             <div class="mt-4 flex justify-between">
-                <Button v-if="!atomicMode" variant="ghost" class="px-3.5 py-2.5 text-sm font-semibold" @click="cancel()">
+                <Button
+                    v-if="!atomicMode"
+                    variant="ghost"
+                    class="px-3.5 py-2.5 text-sm font-semibold"
+                    @click="cancel()"
+                >
                     <i-zondicons-arrow-left class="size-3" />
                     <span class="ml-1.5">{{ $t('landing.getStarted.back') }}</span>
                 </Button>
@@ -64,13 +69,18 @@ import { atomicMode } from '@/atomic/mode';
 import Workspace from '@/models/Workspace';
 import { DEFAULT_COLOR } from '@/utils/theme';
 
+const connected = !atomicMode && Solid.hasLoggedIn();
 const form = useForm({
     draft: requiredStringInput(),
     workspaceName: requiredStringInput(translate('landing.getStarted.defaultWorkspaceName')),
-    workspaceUrl: stringInput(undefined, { rules: !atomicMode && Solid.hasLoggedIn() ? ['required', 'container_url'] : [] }),
+    workspaceUrl: stringInput(undefined, { rules: connected ? ['required', 'container_url'] : [] }),
 });
 const issuesUrl = computed(() => urlResolve(App.sourceUrl ?? '', 'issues'));
-const loginError = computed(() => atomicMode ? null : Solid.previousSession?.error ?? Solid.loginStartupError ?? Cloud.syncError);
+const loginError = computed(() => {
+    if (atomicMode) return null;
+
+    return Solid.previousSession?.error ?? Solid.loginStartupError ?? Cloud.syncError;
+});
 
 if (!atomicMode && Solid.hasLoggedIn()) {
     const workspace = new Workspace({ name: form.workspaceName });
