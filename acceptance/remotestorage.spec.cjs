@@ -23,51 +23,26 @@ async function connect(page, baseURL) {
 
 async function findSavedTask(page, title) {
     return page.evaluate(async expectedTitle => {
-        const { api, rs: { remote } } = window.ponderStorage;
+        const { remote } = window.ponderStorage.rs;
         const directory = '/tasks/_rs/resources/';
         const listing = await remote.get(directory);
-        const remoteRecords = await Promise.all(Object.keys(listing.body || {}).filter(key => !key.endsWith('/')).map(async key => {
+        if (listing.statusCode !== 200) return { url: null };
+
+        for (const key of Object.keys(listing.body).filter(key => !key.endsWith('/'))) {
             const path = directory + key;
             const response = await remote.get(path);
             const body = response.body instanceof ArrayBuffer ? new TextDecoder().decode(response.body) : response.body;
-            const text = typeof body === 'string' ? body : JSON.stringify(body ?? {});
-            let resourceUrl;
-            try { resourceUrl = JSON.parse(text).url; } catch {}
-            return { path, status: response.statusCode, task: text.includes(expectedTitle), resourceUrl };
-        }));
-        const record = remoteRecords.find(({ status, task }) => status === 200 && task);
-        if (record) return { url: remote.href.replace(/\/$/, '') + record.path };
-
-        // Diagnostic values come only from this disposable test account.
-        const local = api.resources ? await api.resources.urls() : [];
-        const localTask = (await Promise.all(local.map(url => api.resources.get(url))))
-            .some(value => JSON.stringify(value ?? {}).includes(expectedTitle));
-        const globals = document.querySelector('[data-v-app]')?.__vue_app__?.config.globalProperties;
-        return {
-            storage: {
-                connected: window.ponderStorage.rs.connected,
-                user: globals?.$solid?.user?.webId,
-                loggedIn: globals?.$solid?.isLoggedIn(),
-                cloudReady: globals?.$cloud?.ready,
-                cloudSyncing: globals?.$cloud?.syncing,
-                cloudStatus: globals?.$cloud?.status,
-                cloudError: globals?.$cloud?.syncError && String(globals.$cloud.syncError),
-                dirtyModels: Object.keys(globals?.$cloud?.localModelUpdates || {}),
-                alerts: [...document.querySelectorAll('#storage-widget [role="alert"]')].map(node => node.textContent),
-            },
-            listing: listing.statusCode, localCount: local.length, localTask, remoteRecords,
-        };
+            if (response.statusCode === 200 && JSON.stringify(body ?? {}).includes(expectedTitle)) {
+                return { url: remote.href.replace(/\/$/, '') + path };
+            }
+        }
+        return { url: null };
     }, title);
 }
 
 test('remoteStorage account writes a task and recovers it in a fresh browser', async ({
     page, browser, baseURL, request,
 }) => {
-    const appErrors = [];
-    page.on('pageerror', error => appErrors.push(error.message));
-    page.on('console', message => {
-        if (message.type() === 'error' || message.type() === 'warning') appErrors.push(message.text());
-    });
     await connect(page, baseURL);
     const title = 'Task saved to remoteStorage';
     const task = page.getByRole('textbox', { name: 'Task name' });
@@ -79,9 +54,9 @@ test('remoteStorage account writes a task and recovers it in a fresh browser', a
     let saved;
     await expect.poll(async () => {
         saved = await findSavedTask(page, title);
-        return saved.url ? saved : { ...saved, appErrors: appErrors.slice(-12) };
+        return saved;
     }, { timeout: 20_000, message: 'Find the task document on the remoteStorage server' })
-        .toMatchObject({ url: expect.stringMatching(/\/storage\/focus-test\/tasks\//) });
+        .toMatchObject({ url: expect.stringContaining(origin + '/storage/' + username + '/tasks/') });
     const anonymous = await request.get(saved.url);
     expect([401, 403]).toContain(anonymous.status());
 
