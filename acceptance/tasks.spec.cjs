@@ -101,6 +101,8 @@ test('native task creation/edit preserves RDF and is visible to a fresh signed-i
     await page.getByRole('textbox', { name: 'Task name' }).press('Enter');
     await expect(page.getByText(title, { exact: true })).toBeVisible();
     const documentUrl = (await created).url();
+    const unauthenticated = await fetch(documentUrl, { headers: { accept: 'text/turtle' } });
+    expect([401, 403]).toContain(unauthenticated.status);
     // The first HTTP write precedes completion of the upstream Cloud sync.
     // Finish that cycle before introducing an independent external edit.
     await expect(page.getByText('Online', { exact: true })).toHaveCount(1);
