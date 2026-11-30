@@ -27,8 +27,9 @@ function inlineDriveStyles(): Plugin {
                 entry.code = 'const focusAtomicCss = ' + JSON.stringify(String(styles[0].source)) + ';\n' + entry.code;
                 delete bundle[styles[0].fileName];
 
-                if (Buffer.byteLength(entry.code) > 4 * 1024 * 1024) {
-                    this.error('Atomic catalog modules are limited to 4 MiB.');
+                const bytes = Buffer.byteLength(entry.code);
+                if (bytes > 4 * 1024 * 1024) {
+                    this.error(`The Focus bundle is ${bytes} bytes. Atomic catalog modules are limited to 4 MiB.`);
                 }
 
                 if (Object.values(bundle).some((file) => file.type === 'chunk' && file !== entry)) {
@@ -87,10 +88,17 @@ export default defineConfig(({ mode }) => {
         ],
         resolve: {
             alias: [
-                ...(atomic ? [{
-                    find: /^@\/storage$/,
-                    replacement: fileURLToPath(new URL('./src/atomic/no-storage.ts', import.meta.url)),
-                }] : []),
+                ...(atomic ? [
+                    {
+                        find: /^@\/storage$/,
+                        replacement: fileURLToPath(new URL('./src/atomic/no-storage.ts', import.meta.url)),
+                    },
+                    // The same illustrations have AVIF versions. Ship each image once in the iframe.
+                    ...['tasks/start', 'tasks/empty', 'workspaces/setup'].map((image) => ({
+                        find: `@/assets/img/${image}.png`,
+                        replacement: fileURLToPath(new URL(`./src/assets/img/${image}.avif`, import.meta.url)),
+                    })),
+                ] : []),
                 { find: '@', replacement: fileURLToPath(new URL('./src/', import.meta.url)) },
             ],
         },
