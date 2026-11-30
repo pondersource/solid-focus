@@ -15,6 +15,13 @@ import { FileSystemIconLoader } from 'unplugin-icons/loaders';
 function isolateDriveEnvironment(): Plugin {
     return {
         name: 'focus-drive-environment',
+        enforce: 'pre',
+        resolveId(id, importer) {
+            if (!importer || importer.endsWith('.css')) return;
+            if (id === '@aerogel/plugin-local-first' || id === '@aerogel/plugin-solid') {
+                return fileURLToPath(new URL('./src/atomic/no-standalone-storage.ts', import.meta.url));
+            }
+        },
         transform(source, id) {
             if (!id.includes('/@noeldemartin/utils/')) return;
 

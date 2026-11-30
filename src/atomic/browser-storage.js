@@ -1,3 +1,4 @@
+/* eslint-env browser */
 // Aerogel persists UI preferences through the Web Storage API. Give those
 // preferences frame-local storage while task documents use the drive engine.
 (() => {
@@ -14,6 +15,6 @@
             key: (index) => Array.from(entries.keys())[index] ?? null,
         };
 
-        Object.defineProperty(globalThis, property, { configurable: true, value: storage });
+        Object.defineProperty(window, property, { configurable: true, value: storage });
     }
 })();
