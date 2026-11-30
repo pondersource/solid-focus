@@ -22,6 +22,11 @@ jobs:
             - run: pnpm exec cypress install
             - run: npm run build
             - run: npm run lint
+            - name: Show formatting differences
+              if: failure()
+              run: |
+                  pnpm exec prettier-eslint 'src/**/*.{ts,vue}' --write
+                  git diff -- src/atomic src/pages src/storage
             - run: npm run test:ci
             - run: npm run cy:test
             - name: Upload Cypress screenshots
@@ -71,6 +76,8 @@ jobs:
             - run: pnpm install --frozen-lockfile
             - run: node --test acceptance/atomic-documents.test.mjs
             - run: pnpm build:atomic
+            - run: pnpm exec playwright install --with-deps chromium
+            - run: node acceptance/atomic-frame.test.mjs
             - uses: actions/upload-artifact@v4
               with:
                   name: focus-atomic-candidate
