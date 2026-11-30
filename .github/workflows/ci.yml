@@ -120,6 +120,15 @@ jobs:
               run: |
                   cp ../../acceptance/atomic-drive.host.ts e2e/tests/focus-atomic-drive.spec.ts
                   FOCUS_ATOMIC_BUNDLE="$GITHUB_WORKSPACE/dist-atomic/focus-0.2.0.js" pnpm test-e2e:local focus-atomic-drive.spec.ts --workers=1 --retries=0
+            - name: Show failing Atomic setup or test logs
+              if: failure()
+              run: |
+                  for log in atomic-host/.e2e-runs/*/*.log; do
+                    if [ -f "$log" ]; then
+                      printf '%s\n' "$log"
+                      tail -n 80 "$log"
+                    fi
+                  done
             - uses: actions/upload-artifact@v4
               if: failure()
               with:

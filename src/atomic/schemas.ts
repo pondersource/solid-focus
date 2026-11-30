@@ -38,7 +38,7 @@ export const focusSchemas = {
             },
             beforeSave(this: SchemaModel): void {
                 const status = this.getAttribute('completedAt') ? 'CompletedActionStatus' : 'PotentialActionStatus';
-            this.setAttribute('status', schema + status);
+                this.setAttribute('status', schema + status);
             },
         },
     },
