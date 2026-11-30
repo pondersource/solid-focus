@@ -21,37 +21,41 @@ async function connect(page, baseURL) {
     })).toBe('remotestorage');
 }
 
+async function findSavedTask(page, title) {
+    return page.evaluate(async expectedTitle => {
+        const { remote } = window.ponderStorage.rs;
+        const directory = '/tasks/_rs/resources/';
+        const listing = await remote.get(directory);
+        if (listing.statusCode !== 200) return null;
+
+        const records = await Promise.all(Object.keys(listing.body).filter(key => !key.endsWith('/')).map(async key => {
+            const path = directory + key;
+            return { path, response: await remote.get(path) };
+        }));
+        const record = records.find(({ response }) => response.statusCode === 200
+            && JSON.stringify(response.body).includes(expectedTitle));
+        return record ? remote.href.replace(/\/$/, '') + record.path : null;
+    }, title);
+}
+
 test('remoteStorage account writes a task and recovers it in a fresh browser', async ({
     page, browser, baseURL, request,
 }) => {
     await connect(page, baseURL);
     const title = 'Task saved to remoteStorage';
-    const privateStorage = origin + '/storage/' + username + '/';
-    const responses = [];
-    page.on('response', response => {
-        const url = new URL(response.url());
-        if (url.origin !== origin || !url.pathname.startsWith('/storage/')) return;
-        responses.push({
-            method: response.request().method(),
-            status: response.status(),
-            task: (response.request().postData() || '').includes(title),
-        });
-    });
-    const written = page.waitForResponse(response => response.ok()
-        && response.url().startsWith(privateStorage)
-        && response.request().method() === 'PUT'
-        && (response.request().postData() || '').includes(title), { timeout: 30_000 }).catch(error => error);
-
     const task = page.getByRole('textbox', { name: 'Task name' });
     await task.fill(title);
     await task.press('Enter');
     await expect(page.getByText(title, { exact: true })).toBeVisible();
-    const saved = await written;
-    if (saved instanceof Error) {
-        throw new Error('No remoteStorage task write. Storage responses: ' + JSON.stringify(responses.slice(-20)),
-            { cause: saved });
-    }
-    const anonymous = await request.get(saved.url());
+
+    // The wire client reads the provider directly, bypassing the app's IndexedDB cache.
+    let savedUrl;
+    await expect.poll(async () => {
+        savedUrl = await findSavedTask(page, title);
+        return savedUrl;
+    }, { timeout: 30_000, message: 'Find the task document on the remoteStorage server' })
+        .toContain(origin + '/storage/' + username + '/tasks/');
+    const anonymous = await request.get(savedUrl);
     expect([401, 403]).toContain(anonymous.status());
 
     const fresh = await browser.newContext();
