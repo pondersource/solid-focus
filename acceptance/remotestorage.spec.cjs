@@ -4,6 +4,9 @@ const { origin, username, password } = require('./remotestorage-server.cjs');
 test.skip(!process.env.FOCUS_ARMADIETTO_MODULE, 'Requires the Armadietto acceptance fixture');
 
 async function connect(page, baseURL) {
+    if (process.env.ACCEPTANCE_URL) {
+        await page.context().grantPermissions(['local-network-access'], { origin: new URL(baseURL).origin });
+    }
     await page.goto(baseURL);
     await page.getByRole('button', { name: 'Log in', exact: true }).first().click();
     await page.getByRole('button', { name: 'Connect storage', exact: true }).click();
@@ -59,6 +62,10 @@ test('remoteStorage account writes a task and recovers it in a fresh browser', a
         .toMatchObject({ url: expect.stringContaining(origin + '/storage/' + username + '/tasks/') });
     const anonymous = await request.get(saved.url);
     expect([401, 403]).toContain(anonymous.status());
+
+    await page.reload();
+    await expect(page.getByText(title, { exact: true })).toBeVisible();
+    await expect(page.getByText(/is not a valid webId/i)).toHaveCount(0);
 
     const fresh = await browser.newContext();
     try {
