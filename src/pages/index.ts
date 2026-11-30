@@ -1,11 +1,13 @@
 import { defineRouteBindings, defineRoutes } from '@aerogel/plugin-routing';
 
+import { atomicMode } from '@/atomic/mode';
 import Workspaces from '@/services/Workspaces';
 import { listName } from '@/utils/display';
 import type TasksList from '@/models/TasksList';
 import type WorkspaceModel from '@/models/Workspace';
 
 import Landing from './landing/Landing.vue';
+import LandingGetStarted from './landing/components/LandingGetStarted.vue';
 import Workspace from './workspace/Workspace.vue';
 
 export const bindings = defineRouteBindings({
@@ -23,8 +25,8 @@ export const routes = defineRoutes([
     {
         name: 'home',
         path: '/',
-        component: Landing,
-        beforeEnter: () => Workspaces.open(),
+        component: atomicMode ? LandingGetStarted : Landing,
+        beforeEnter: atomicMode ? undefined : () => Workspaces.open(),
     },
     {
         name: 'workspace',

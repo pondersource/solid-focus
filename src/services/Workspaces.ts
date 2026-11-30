@@ -6,6 +6,7 @@ import { Solid } from '@aerogel/plugin-solid';
 import { trackModels } from '@aerogel/plugin-soukai';
 import { watchEffect } from 'vue';
 
+import { atomicMode } from '@/atomic/mode';
 import LegacyTaskSchema from '@/models/legacy/LegacyTask.schema';
 import Task from '@/models/Task';
 import TaskSchema from '@/models/Task.schema';
@@ -30,19 +31,22 @@ export class WorkspacesService extends Service {
     }
 
     protected async boot(): Promise<void> {
-        await Cloud.booted;
-        await Cloud.register(Workspace, { path: '/tasks/' });
+        if (!atomicMode) {
+            await Cloud.booted;
+            await Cloud.register(Workspace, { path: '/tasks/' });
+        }
         await trackModels(Workspace, {
             service: this,
             property: 'all',
             transform: (workspaces) => arraySorted(workspaces, 'name'),
         });
 
+        watchEffect(() => (this.lastVisitedWorkspaceUrl = this.current?.url ?? this.lastVisitedWorkspaceUrl));
+        if (atomicMode) return;
+
         Events.on('purge-storage', () => this.onPurgeStorage());
         Events.on('cloud:sync-started', () => this.onSyncStarted());
         Events.on('cloud:migration-completed', () => this.onMigrationCompleted());
-
-        watchEffect(() => (this.lastVisitedWorkspaceUrl = this.current?.url ?? this.lastVisitedWorkspaceUrl));
 
         await this.bootLegacySchemas();
     }

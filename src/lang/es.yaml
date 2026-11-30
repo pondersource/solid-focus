@@ -336,3 +336,6 @@ user:
     settings: Configuración
     menu: Configuración
     anonymous: Anónimo
+
+drive:
+    firstTask: Añade tu primera tarea a la unidad actual.

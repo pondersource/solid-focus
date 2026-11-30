@@ -6,44 +6,88 @@ import I18n from '@intlify/unplugin-vue-i18n/vite';
 import Icons from 'unplugin-icons/vite';
 import IconsResolver from 'unplugin-icons/resolver';
 import RekaResolver from 'reka-ui/resolver';
+import type { Plugin } from 'vite';
 import { configDefaults, defineConfig } from 'vitest/config';
 import { FileSystemIconLoader } from 'unplugin-icons/loaders';
 
-export default defineConfig({
-    base: process.env.VITE_BASE_PATH || '/',
-    build: { sourcemap: true },
-    test: { exclude: [...configDefaults.exclude, 'acceptance/**'] },
-    publicDir: fileURLToPath(new URL('./src/assets/public/', import.meta.url)),
-    plugins: [
-        Aerogel({
-            name: 'Focus',
-            description: 'Your distraction-free Task Manager',
-            baseUrl: 'https://focus.pondersource.com',
-            themeColor: '#0ea5e9',
-            icons: {
-                '192x192': 'android-chrome-192x192.png',
-                '512x512': 'android-chrome-512x512.png',
+function inlineDriveStyles(): Plugin {
+    return {
+        name: 'focus-inline-drive-styles',
+        generateBundle: {
+            order: 'post',
+            handler(_, bundle) {
+                const entry = bundle['focus-0.2.0.js'];
+                if (entry?.type !== 'chunk' || !entry.exports.includes('view')) {
+                    this.error('The Focus drive bundle must export view().');
+                }
+
+                const styles = Object.values(bundle).filter((file) => file.type === 'asset' && file.fileName.endsWith('.css'));
+                if (styles.length !== 1) this.error('The Focus drive bundle must contain one stylesheet.');
+                entry.code = 'const focusAtomicCss = ' + JSON.stringify(String(styles[0].source)) + ';\n' + entry.code;
+                delete bundle[styles[0].fileName];
+
+                if (Object.values(bundle).some((file) => file.type === 'chunk' && file !== entry)) {
+                    this.error('The Focus drive bundle must not contain extra JavaScript chunks.');
+                }
             },
-        }),
-        Components({
-            deep: true,
-            dts: 'src/types/components.d.ts',
-            resolvers: [AerogelResolver(), IconsResolver({ customCollections: ['app'] }), RekaResolver()],
-            dirs: ['src/components', 'src/pages'],
-        }),
-        I18n({ strictMessage: false, include: fileURLToPath(new URL('./src/lang/**/*.yaml', import.meta.url)) }),
-        Icons({
-            iconCustomizer(_, __, props) {
-                props['aria-hidden'] = 'true';
-            },
-            customCollections: {
-                app: FileSystemIconLoader('./src/assets/icons'),
-            },
-        }),
-    ],
-    resolve: {
-        alias: {
-            '@': fileURLToPath(new URL('./src/', import.meta.url)),
         },
-    },
+    };
+}
+
+export default defineConfig(({ mode }) => {
+    const atomic = mode === 'atomic';
+    return {
+        base: process.env.VITE_BASE_PATH || '/',
+        build: atomic ? {
+            outDir: 'dist-atomic',
+            cssCodeSplit: false,
+            assetsInlineLimit: () => true,
+            modulePreload: false,
+            rollupOptions: {
+                input: [fileURLToPath(new URL('./atomic.ts', import.meta.url))],
+                preserveEntrySignatures: 'strict',
+                output: { inlineDynamicImports: true, entryFileNames: 'focus-0.2.0.js' },
+            },
+        } : { sourcemap: true },
+        test: { exclude: [...configDefaults.exclude, 'acceptance/**'] },
+        publicDir: atomic ? false : fileURLToPath(new URL('./src/assets/public/', import.meta.url)),
+        plugins: [
+            atomic && inlineDriveStyles(),
+            Aerogel({
+                lib: atomic,
+                name: 'Focus',
+                description: 'Your distraction-free Task Manager',
+                baseUrl: 'https://focus.pondersource.com',
+                themeColor: '#0ea5e9',
+                icons: {
+                    '192x192': 'android-chrome-192x192.png',
+                    '512x512': 'android-chrome-512x512.png',
+                },
+            }),
+            Components({
+                deep: true,
+                dts: 'src/types/components.d.ts',
+                resolvers: [AerogelResolver(), IconsResolver({ customCollections: ['app'] }), RekaResolver()],
+                dirs: ['src/components', 'src/pages'],
+            }),
+            I18n({ strictMessage: false, include: fileURLToPath(new URL('./src/lang/**/*.yaml', import.meta.url)) }),
+            Icons({
+                iconCustomizer(_, __, props) {
+                    props['aria-hidden'] = 'true';
+                },
+                customCollections: {
+                    app: FileSystemIconLoader('./src/assets/icons'),
+                },
+            }),
+        ],
+        resolve: {
+            alias: [
+                ...(atomic ? [{
+                    find: /^@\/storage$/,
+                    replacement: fileURLToPath(new URL('./src/atomic/no-storage.ts', import.meta.url)),
+                }] : []),
+                { find: '@', replacement: fileURLToPath(new URL('./src/', import.meta.url)) },
+            ],
+        },
+    };
 });

@@ -55,3 +55,19 @@ jobs:
               with:
                   name: native-storage-browser-traces
                   path: test-results
+
+    atomic-bundle:
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@v4
+            - uses: pnpm/action-setup@v4
+              with:
+                  version: 11.25.0
+                  run_install: false
+            - uses: actions/setup-node@v4
+              with:
+                  node-version: '24'
+                  cache: 'pnpm'
+            - run: pnpm install --frozen-lockfile
+            - run: node --test acceptance/atomic-documents.test.mjs
+            - run: pnpm build:atomic

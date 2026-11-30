@@ -226,6 +226,7 @@ import { computed, onUnmounted, ref, useTemplateRef, watch, watchEffect } from '
 import { Cloud } from '@aerogel/plugin-local-first';
 import type { ElementSize } from '@aerogel/core';
 
+import { atomicMode } from '@/atomic/mode';
 import Focus from '@/services/Focus';
 import Task from '@/models/Task';
 import Tasks from '@/services/Tasks';
@@ -339,7 +340,7 @@ async function deleteTask() {
         return;
     }
 
-    if (Cloud.ready) {
+    if (!atomicMode && Cloud.ready) {
         await task.value.softDelete();
 
         return;
@@ -371,7 +372,7 @@ useModelEvent(Task, 'updated', async (updatedTask) => {
 });
 
 useWindowEvent('popstate', (event) => {
-    if (!event.state?.hideTask) {
+    if (atomicMode || !event.state?.hideTask) {
         return;
     }
 
@@ -387,8 +388,10 @@ watchEffect(async () => {
 
         await panelAnimator.show();
 
-        UI.mobile && window.history.pushState({ hideTask: true }, '', null);
-        UI.mobile && window.history.pushState({}, '', null);
+        if (!atomicMode && UI.mobile) {
+            window.history.pushState({ hideTask: true }, '', null);
+            window.history.pushState({}, '', null);
+        }
 
         return;
     }

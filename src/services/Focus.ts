@@ -4,6 +4,8 @@ import { Router } from '@aerogel/plugin-routing';
 import { Solid } from '@aerogel/plugin-solid';
 import type { SolidStore, SolidUserProfile } from '@noeldemartin/solid-utils';
 
+import { atomicMode } from '@/atomic/mode';
+
 import Service from './Focus.state';
 
 declare module '@noeldemartin/solid-utils' {
@@ -20,6 +22,7 @@ export class FocusService extends Service {
 
     protected async boot(): Promise<void> {
         this.visits++;
+        if (atomicMode) return;
 
         Events.on('solid:user-profile-loaded', ([profile, store]) => this.completeProfile(profile, store));
 

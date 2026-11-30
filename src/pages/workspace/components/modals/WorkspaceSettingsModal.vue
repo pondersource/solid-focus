@@ -33,7 +33,7 @@
                 class="mt-4"
                 :label="$t('workspaces.url')"
             />
-            <AdvancedOptions v-if="$cloud.ready" class="mt-4">
+            <AdvancedOptions v-if="!atomicMode && $cloud.ready" class="mt-4">
                 <ul v-if="createsRemote" class="mb-4 flex flex-col gap-2">
                     <li>
                         <label class="flex items-center">
@@ -58,7 +58,7 @@
                     :lang-params="{ url: form.url }"
                 />
             </AdvancedOptions>
-            <div class="flex w-full justify-end gap-3" :class="{ 'mt-2': $cloud.ready, 'mt-8': !$cloud.ready }">
+            <div class="flex w-full justify-end gap-3" :class="{ 'mt-2': !atomicMode && $cloud.ready, 'mt-8': atomicMode || !$cloud.ready }">
                 <Button variant="secondary" @click="close()">
                     {{ $t('ui.cancel') }}
                 </Button>
@@ -76,6 +76,7 @@ import { Cloud } from '@aerogel/plugin-local-first';
 import { computed, ref, useTemplateRef, watchEffect } from 'vue';
 import { HeadlessSelectTrigger, UI, requiredStringInput, stringInput, useForm, useModal } from '@aerogel/core';
 
+import { atomicMode } from '@/atomic/mode';
 import Workspace from '@/models/Workspace';
 import Workspaces from '@/services/Workspaces';
 import { mintWorkspaceUrl } from '@/utils/workspaces';
@@ -90,7 +91,7 @@ const form = useForm({
     color: requiredStringInput(workspace?.color ?? DEFAULT_COLOR),
 });
 const mintUrl = ref(true);
-const createsRemote = computed(() => !workspace && Cloud.ready);
+const createsRemote = computed(() => !atomicMode && !workspace && Cloud.ready);
 
 async function submit(): Promise<void> {
     const updates = {
