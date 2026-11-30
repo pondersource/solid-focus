@@ -11,6 +11,7 @@ import App from './src/App.vue';
 import { openDriveDocuments } from './src/atomic/documents';
 import type { DriveStore } from './src/atomic/documents';
 import { workspaceCollection, driveEngine } from './src/atomic/engine';
+import { connectDriveForms } from './src/atomic/forms';
 import { importPrototypeTasks } from './src/atomic/import-prototype';
 import { driveRouting } from './src/atomic/routing';
 import directives from './src/components/directives';
@@ -35,6 +36,7 @@ export async function view({ root, store }: { root: HTMLElement; store: DriveSto
     style.textContent = focusAtomicCss;
     document.head.append(style);
 
+    connectDriveForms();
     const app = createApp(App);
     await bootstrapApplication(app, {
         directives,
