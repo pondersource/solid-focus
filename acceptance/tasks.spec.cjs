@@ -3,6 +3,10 @@ const provider = 'http://localhost:4013';
 const pod = provider + '/alice/';
 
 async function connect(page, baseURL) {
+    if (process.env.ACCEPTANCE_URL) {
+        // Permit the deployed test origin to reach the disposable localhost Pod.
+        await page.context().grantPermissions(['local-network-access'], { origin: new URL(baseURL).origin });
+    }
     await page.goto(baseURL);
     await page.getByRole('button', { name: 'Log in', exact: true }).first().click();
     await page.getByRole('button', { name: 'Connect storage', exact: true }).click();
