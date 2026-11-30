@@ -42,7 +42,18 @@ async function findSavedTask(page, title) {
         const local = api.resources ? await api.resources.urls() : [];
         const localTask = (await Promise.all(local.map(url => api.resources.get(url))))
             .some(value => JSON.stringify(value ?? {}).includes(expectedTitle));
-        return { listing: listing.statusCode, localCount: local.length, localTask, remoteRecords };
+        const globals = document.querySelector('[data-v-app]')?.__vue_app__?.config.globalProperties;
+        return {
+            storage: {
+                connected: window.ponderStorage.rs.connected,
+                user: globals?.$solid?.user?.webId,
+                loggedIn: globals?.$solid?.isLoggedIn(),
+                cloudReady: globals?.$cloud?.ready,
+                cloudSyncing: globals?.$cloud?.syncing,
+                alerts: [...document.querySelectorAll('#storage-widget [role="alert"]')].map(node => node.textContent),
+            },
+            listing: listing.statusCode, localCount: local.length, localTask, remoteRecords,
+        };
     }, title);
 }
 
