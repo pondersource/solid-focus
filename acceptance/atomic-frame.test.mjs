@@ -85,7 +85,14 @@ try {
         await expect(frame.getByRole('checkbox', { name: 'Smoke test task' })).toBeVisible();
         assert.deepEqual(errors, []);
     } catch (error) {
-        if (errors.length) console.error(errors.join('\n'));
+        if (errors.length) {
+            console.error(errors.join('\n'));
+            const lines = bundle.toString().split('\n');
+            for (const [, line, column] of errors.join('\n').matchAll(/focus\.js:(\d+):(\d+)/g)) {
+                const offset = Number(column) - 1;
+                console.error(lines[Number(line) - 1]?.slice(Math.max(0, offset - 50), offset + 60));
+            }
+        }
         throw error;
     }
 } finally {

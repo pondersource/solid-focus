@@ -1,6 +1,12 @@
+import { forceEnv } from '@noeldemartin/utils';
+
+// Aerogel defaults to looking in the top window for Cypress. This bundle
+// runs as production in an opaque-origin frame, before any app services boot.
+forceEnv('production');
+
 // Aerogel persists UI preferences through the Web Storage API. Give those
 // preferences frame-local storage while task documents use the drive engine.
-export function useFrameStorage(): void {
+function useFrameStorage(): void {
     for (const property of ['localStorage', 'sessionStorage'] as const) {
         const entries = new Map<string, string>();
         const storage: Storage = {
@@ -17,3 +23,5 @@ export function useFrameStorage(): void {
         Object.defineProperty(window, property, { configurable: true, value: storage });
     }
 }
+
+useFrameStorage();

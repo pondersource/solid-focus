@@ -1,3 +1,5 @@
+import './src/atomic/browser-storage';
+
 import i18n from '@aerogel/plugin-i18n';
 import { App as AerogelApp, Events, bootstrapApplication } from '@aerogel/core';
 import { bootModelsFromViteGlob, setEngine } from 'soukai';
@@ -8,7 +10,6 @@ import vivant from 'vivant';
 
 import './src/assets/css/main.css';
 import App from './src/App.vue';
-import { useFrameStorage } from './src/atomic/browser-storage';
 import { openDriveDocuments } from './src/atomic/documents';
 import type { DriveStore } from './src/atomic/documents';
 import { workspaceCollection, driveEngine } from './src/atomic/engine';
@@ -22,7 +23,6 @@ import { globals, services } from './src/services';
 declare const focusAtomicCss: string;
 
 export async function view({ root, store }: { root: HTMLElement; store: DriveStore }): Promise<void> {
-    useFrameStorage();
     const documents = await openDriveDocuments<EngineDocument>(store);
     setEngine(driveEngine(documents));
     bootSolidModels();

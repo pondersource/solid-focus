@@ -167,7 +167,7 @@ export async function openDriveDocuments<T extends object>(store: DriveStore): P
                 if (row.get(shortname) !== (await documentKey(record.id))) {
                     throw new Error('The Atomic row does not match the Focus document.');
                 }
-                if (Object.hasOwn(documents, record.id)) {
+                if (record.id in documents) {
                     throw new Error('The Atomic table contains duplicate Focus documents.');
                 }
                 documents[record.id] = record.document;
