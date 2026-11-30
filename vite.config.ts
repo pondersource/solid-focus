@@ -110,6 +110,10 @@ export default defineConfig(({ mode }) => {
                         find: /^@\/storage$/,
                         replacement: fileURLToPath(new URL('./src/atomic/no-storage.ts', import.meta.url)),
                     },
+                    {
+                        find: /^eruda(?:-indexeddb)?$/,
+                        replacement: fileURLToPath(new URL('./src/atomic/no-debugger.ts', import.meta.url)),
+                    },
                     // The same illustrations have AVIF versions. Ship each image once in the iframe.
                     ...['tasks/start', 'tasks/empty', 'workspaces/setup'].map((image) => ({
                         find: `@/assets/img/${image}.png`,

@@ -14,6 +14,6 @@
             key: (index) => Array.from(entries.keys())[index] ?? null,
         };
 
-        Object.defineProperty(window, property, { configurable: true, value: storage });
+        Object.defineProperty(globalThis, property, { configurable: true, value: storage });
     }
 })();
