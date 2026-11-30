@@ -88,8 +88,13 @@ export async function openDriveDocuments<T extends object>(store: DriveStore): P
         if (typeof value !== 'string' || !value.startsWith(prefix)) return;
 
         const record = JSON.parse(value.slice(prefix.length)) as Partial<DocumentRecord<T>> | null;
-        if (!record || typeof record.id !== 'string' || typeof record.collection !== 'string' ||
-            !record.document || typeof record.document !== 'object') {
+        if (
+            !record ||
+            typeof record.id !== 'string' ||
+            typeof record.collection !== 'string' ||
+            !record.document ||
+            typeof record.document !== 'object'
+        ) {
             throw new Error('An Atomic row contains an invalid Focus document.');
         }
 
@@ -126,9 +131,15 @@ export async function openDriveDocuments<T extends object>(store: DriveStore): P
 
                 const task = JSON.parse(data.slice(prototypePrefix.length)) as Partial<PrototypeTask> | null;
                 const title = row.get(name);
-                if (!task || typeof title !== 'string' || typeof task.workspace !== 'string' ||
-                    typeof task.list !== 'string' || typeof task.notes !== 'string' ||
-                    typeof task.due !== 'string' || typeof task.done !== 'boolean') {
+                if (
+                    !task ||
+                    typeof title !== 'string' ||
+                    typeof task.workspace !== 'string' ||
+                    typeof task.list !== 'string' ||
+                    typeof task.notes !== 'string' ||
+                    typeof task.due !== 'string' ||
+                    typeof task.done !== 'boolean'
+                ) {
                     throw new Error('An Atomic row contains an invalid prototype Focus task.');
                 }
                 tasks.push({
@@ -153,7 +164,7 @@ export async function openDriveDocuments<T extends object>(store: DriveStore): P
             for await (const row of rows(parent, table)) {
                 const record = parse(row);
                 if (!record || record.collection !== collection) continue;
-                if (row.get(shortname) !== await documentKey(record.id)) {
+                if (row.get(shortname) !== (await documentKey(record.id))) {
                     throw new Error('The Atomic row does not match the Focus document.');
                 }
                 if (Object.hasOwn(documents, record.id)) {

@@ -13,14 +13,15 @@ type Documents = DriveDocuments<EngineDocument>;
 
 export async function importPrototypeTasks(tasks: ReturnType<Documents['prototypeTasks']>): Promise<void> {
     for await (const task of tasks) {
-        const workspaceUrl = workspaceCollection + await documentKey('workspace:' + task.workspace) + '/';
-        const listUrl = workspaceUrl + await documentKey('list:' + task.list) + '/';
-        const taskUrl = listUrl + await documentKey('task:' + task.subject) + '#it';
+        const workspaceUrl = workspaceCollection + (await documentKey('workspace:' + task.workspace)) + '/';
+        const listUrl = workspaceUrl + (await documentKey('list:' + task.list)) + '/';
+        const taskUrl = listUrl + (await documentKey('task:' + task.subject)) + '#it';
 
-        const workspace = await Workspace.find(workspaceUrl)
-            ?? await Workspace.create({ url: workspaceUrl, name: task.workspace, color: DEFAULT_COLOR });
+        const workspace =
+            (await Workspace.find(workspaceUrl)) ??
+            (await Workspace.create({ url: workspaceUrl, name: task.workspace, color: DEFAULT_COLOR }));
         const existingList = await TasksList.find(listUrl);
-        const list = existingList ?? await workspace.relatedLists.create({ url: listUrl, name: task.list });
+        const list = existingList ?? (await workspace.relatedLists.create({ url: listUrl, name: task.list }));
         if (existingList && !workspace.resourceUrls.includes(listUrl)) {
             await workspace.relatedLists.save(list);
         }

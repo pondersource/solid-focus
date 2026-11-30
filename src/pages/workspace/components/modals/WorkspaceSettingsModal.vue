@@ -10,29 +10,17 @@
                 <Input name="name" :label="$t('workspaces.name')" class="w-80 max-w-[80vw] flex-1" />
                 <Select name="color" :label="$t('workspaces.color')" align="end">
                     <Button :as="HeadlessSelectTrigger" variant="ghost" class="mt-1 -ml-3 h-10">
-                        <HeadlessSelectValue class="bg-primary-500 size-4 rounded-full">
-&nbsp;
-                        </HeadlessSelectValue>
+                        <HeadlessSelectValue class="bg-primary-500 size-4 rounded-full"> &nbsp; </HeadlessSelectValue>
                         <i-zondicons-cheveron-down class="ml-0.5 size-6" />
                     </Button>
                     <SelectOptions inner-class="flex">
-                        <SelectOption
-                            v-for="(color, key) of COLORS"
-                            :key
-                            :value="color"
-                            inner-class="px-4 py-3"
-                        >
+                        <SelectOption v-for="(color, key) of COLORS" :key :value="color" inner-class="px-4 py-3">
                             <div class="size-4 rounded-full" :style="{ background: color }" />
                         </SelectOption>
                     </SelectOptions>
                 </Select>
             </div>
-            <Input
-                v-if="!mintUrl"
-                name="url"
-                class="mt-4"
-                :label="$t('workspaces.url')"
-            />
+            <Input v-if="!mintUrl" name="url" class="mt-4" :label="$t('workspaces.url')" />
             <AdvancedOptions v-if="!atomicMode && $cloud.ready" class="mt-4">
                 <ul v-if="createsRemote" class="mb-4 flex flex-col gap-2">
                     <li>
@@ -41,7 +29,7 @@
                                 v-model="mintUrl"
                                 type="checkbox"
                                 class="text-primary-500 focus:ring-primary-500 focus-visible:ring-primary-500 hover:bg-primary-100 checked:hover:text-primary-400 border-primary-500 cursor-pointer rounded-sm border-2"
-                            >
+                            />
                             <span class="ml-1.5">{{ $t('workspaces.advanced.mintUrl') }}</span>
                         </label>
                         <pre
@@ -58,7 +46,10 @@
                     :lang-params="{ url: form.url }"
                 />
             </AdvancedOptions>
-            <div class="flex w-full justify-end gap-3" :class="{ 'mt-2': !atomicMode && $cloud.ready, 'mt-8': atomicMode || !$cloud.ready }">
+            <div
+                class="flex w-full justify-end gap-3"
+                :class="{ 'mt-2': !atomicMode && $cloud.ready, 'mt-8': atomicMode || !$cloud.ready }"
+            >
                 <Button variant="secondary" @click="close()">
                     {{ $t('ui.cancel') }}
                 </Button>

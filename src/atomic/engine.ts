@@ -27,10 +27,14 @@ export function driveEngine(documents: DriveDocuments<EngineDocument>): Engine {
             return helper.filterDocuments(await documents.list(collection), filters);
         },
         update(collection, id, updates: EngineUpdates) {
-            return documents.update(id, (document) => {
-                helper.updateAttributes(document, updates);
-                return { document, title: title(document, id) };
-            }, () => new DocumentNotFound(id, collection));
+            return documents.update(
+                id,
+                (document) => {
+                    helper.updateAttributes(document, updates);
+                    return { document, title: title(document, id) };
+                },
+                () => new DocumentNotFound(id, collection),
+            );
         },
         delete(collection, id) {
             return documents.delete(id, () => new DocumentNotFound(id, collection));

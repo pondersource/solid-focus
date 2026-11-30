@@ -6,10 +6,7 @@ import { RouterLink, createMemoryHistory, createRouter } from 'vue-router';
 import LandingGetStarted from '@/pages/landing/components/LandingGetStarted.vue';
 import { bindings, workspaceRoute } from '@/pages/workspace/routing';
 
-const routes = defineRoutes([
-    { name: 'home', path: '/', component: LandingGetStarted },
-    workspaceRoute,
-]);
+const routes = defineRoutes([{ name: 'home', path: '/', component: LandingGetStarted }, workspaceRoute]);
 
 export function driveRouting(): Plugin {
     return {
