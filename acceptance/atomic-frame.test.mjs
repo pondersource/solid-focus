@@ -13,8 +13,14 @@ const browser = await chromium.launch();
 try {
     const page = await browser.newPage();
     const errors = [];
+    const consoleErrors = [];
+    const operations = [];
+    page.on('console', message => {
+        if (['error', 'warning'].includes(message.type())) consoleErrors.push(message.text());
+    });
     page.on('pageerror', error => errors.push(error.stack));
     await page.exposeFunction('focusFixture', ({ op, ...request }) => {
+        operations.push(op);
         switch (op) {
             case 'data':
                 return { table, rowClass };
@@ -39,7 +45,7 @@ try {
     });
     await page.route(origin + '/', route => route.fulfill({
         contentType: 'text/html',
-        body: '<iframe title="Focus" sandbox="allow-scripts allow-modals" src="/frame"></iframe>',
+        body: '<iframe title="Focus" width="1000" height="650" sandbox="allow-scripts allow-modals" src="/frame"></iframe>',
     }));
     await page.route(origin + '/focus.js', route => route.fulfill({
         headers: { 'access-control-allow-origin': '*' },
@@ -93,6 +99,14 @@ try {
                 console.error(lines[Number(line) - 1]?.slice(Math.max(0, offset - 50), offset + 60));
             }
         }
+        console.error(consoleErrors.join('\n'));
+        const frame = page.frameLocator('iframe[title="Focus"]');
+        console.error(await frame.locator('body').innerText({ timeout: 1000 }).catch(() => 'Frame body unavailable'));
+        console.error(JSON.stringify(await frame.locator('html').evaluate(() => ({
+            crypto: typeof globalThis.crypto?.subtle,
+            href: location.href,
+        })).catch(() => ({}))));
+        console.error(JSON.stringify({ operations, rows: [...rows] }).slice(0, 5000));
         throw error;
     }
 } finally {
