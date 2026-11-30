@@ -1,146 +1,37 @@
-name: CI
-
-on: [push, pull_request]
-
+name: Stage verified Focus bundle
+on:
+    push:
+        branches: [codex/stage-focus-atomic-0.2.0]
 permissions:
     contents: read
-
 jobs:
-    ci:
+    stage:
         runs-on: ubuntu-latest
+        permissions:
+            actions: read
+            contents: write
         steps:
             - uses: actions/checkout@v4
-            - uses: pnpm/action-setup@v4
               with:
-                  version: 11.25.0
-                  run_install: false
-            - uses: actions/setup-node@v4
-              with:
-                  node-version-file: '.nvmrc'
-                  cache: 'pnpm'
-            - run: pnpm install --frozen-lockfile
-            - run: pnpm exec cypress install
-            - run: npm run build
-            - run: npm run lint
-            - name: Show formatting differences
-              if: failure()
+                  ref: e699706f5e079cc935d3b064744ccc59aeaacdef
+            - name: Confirm the Atomic acceptance run passed
+              env:
+                  GH_TOKEN: ${{ github.token }}
               run: |
-                  pnpm exec prettier-eslint 'src/**/*.{ts,vue}' --write
-                  git diff -- src/atomic src/pages src/storage
-            - run: npm run test:ci
-            - run: npm run cy:test
-            - name: Upload Cypress screenshots
-              uses: actions/upload-artifact@v4
-              if: ${{ failure() }}
-              with:
-                  name: cypress_screenshots
-                  path: cypress/screenshots
-
-    native-storage:
-        runs-on: ubuntu-latest
-        steps:
-            - uses: actions/checkout@v4
-            - uses: pnpm/action-setup@v4
-              with:
-                  version: 11.25.0
-                  run_install: false
-            - uses: actions/setup-node@v4
-              with:
-                  node-version: '24'
-                  cache: 'pnpm'
-            - run: pnpm install --frozen-lockfile
-            - run: pnpm test:ci
-            - run: pnpm exec playwright install --with-deps chromium
-            - name: Install the remoteStorage test server
-                # The provider is a CI fixture, outside the app's dependency graph.
-              run: npm install --prefix "$RUNNER_TEMP/focus-rs" --no-audit --no-fund --save-exact armadietto@0.6.6
-            - run: FOCUS_ARMADIETTO_MODULE="$RUNNER_TEMP/focus-rs/node_modules/armadietto" pnpm test:acceptance
-            - uses: actions/upload-artifact@v4
-              if: failure()
-              with:
-                  name: native-storage-browser-traces
-                  path: test-results
-
-    atomic-bundle:
-        runs-on: ubuntu-latest
-        steps:
-            - uses: actions/checkout@v4
-            - uses: pnpm/action-setup@v4
-              with:
-                  version: 11.25.0
-                  run_install: false
-            - uses: actions/setup-node@v4
-              with:
-                  node-version: '24'
-                  cache: 'pnpm'
-            - run: pnpm install --frozen-lockfile
-            - run: node --test acceptance/atomic-documents.test.mjs
-            - run: pnpm build:atomic
-            - run: pnpm exec playwright install --with-deps chromium
-            - run: node acceptance/atomic-frame.test.mjs
-            - uses: actions/upload-artifact@v4
-              with:
-                  name: focus-atomic-candidate
-                  path: dist-atomic/focus-0.2.0.js
-
-    atomic-iframe:
-        needs: atomic-bundle
-        runs-on: ubuntu-latest
-        timeout-minutes: 40
-        env:
-            CARGO_BUILD_JOBS: '4'
-            ATOMIC_E2E_CARGO_PROFILE: dev
-        steps:
-            - uses: actions/checkout@v4
-              with:
-                  path: focus-app
-            - uses: actions/checkout@v4
-              with:
-                  repository: ontola/atomic-server
-                  ref: 0ba82e52d08e267b827b0e76c15a607b04ba16ce
-                  path: atomic-host
-                  persist-credentials: false
+                  test "$(gh api repos/pondersource/solid-focus/actions/runs/46439020636 --jq .head_sha)" = "$(git rev-parse HEAD)"
+                  test "$(gh api repos/pondersource/solid-focus/actions/jobs/141919386290 --jq .conclusion)" = success
             - uses: actions/download-artifact@v4
               with:
                   name: focus-atomic-candidate
-                  path: dist-atomic
-            - uses: dtolnay/rust-toolchain@1.98.1
-              with:
-                  targets: wasm32-unknown-unknown,wasm32-wasip2
-            - uses: Swatinem/rust-cache@v2
-              with:
-                  workspaces: atomic-host
-                  key: focus-atomic-iframe
-            - uses: pnpm/action-setup@v4
-              with:
-                  package_json_file: atomic-host/browser/package.json
-                  run_install: false
-            - uses: actions/setup-node@v4
-              with:
-                  node-version: '26'
-                  cache: pnpm
-                  cache-dependency-path: atomic-host/browser/pnpm-lock.yaml
-            - run: pnpm install --frozen-lockfile
-              working-directory: atomic-host/browser
-            - run: pnpm --filter @tomic/e2e exec playwright install-deps chromium
-              working-directory: atomic-host/browser
-            - name: Test Focus through Atomic’s real catalog and iframe
-              working-directory: atomic-host/browser
+                  run-id: 46439020636
+                  github-token: ${{ github.token }}
+                  path: downloaded-bundle
+            - name: Stage immutable bytes and digest
               run: |
-                  cp ../../focus-app/acceptance/atomic-drive.host.ts e2e/tests/focus-atomic-drive.spec.ts
-                  FOCUS_ATOMIC_BUNDLE="$GITHUB_WORKSPACE/dist-atomic/focus-0.2.0.js" pnpm test-e2e:local focus-atomic-drive.spec.ts --workers=1 --retries=0
-            - name: Show failing Atomic setup or test logs
-              if: failure()
-              run: |
-                  for log in atomic-host/.e2e-runs/*/*.log; do
-                    if [ -f "$log" ]; then
-                      printf '%s\n' "$log"
-                      tail -n 80 "$log"
-                    fi
-                  done
-            - uses: actions/upload-artifact@v4
-              if: failure()
-              with:
-                  name: focus-atomic-browser-report
-                  include-hidden-files: true
-                  path: atomic-host/.e2e-runs/*/
+                  cp downloaded-bundle/focus-0.2.0.js atomic/focus-0.2.0.js
+                  printf 'sha384-%s\n' "$(openssl dgst -sha384 -binary atomic/focus-0.2.0.js | openssl base64 -A)" > atomic/focus-0.2.0.sha384
+                  git config user.name 'github-actions[bot]'
+                  git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+                  git add atomic/focus-0.2.0.js atomic/focus-0.2.0.sha384
+                  git commit -m 'Stage the tested Focus 0.2.0 Atomic bundle'
+                  git push origin HEAD:refs/heads/codex/focus-atomic-bundle-0.2.0
