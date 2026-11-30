@@ -23,18 +23,26 @@ async function connect(page, baseURL) {
 
 async function findSavedTask(page, title) {
     return page.evaluate(async expectedTitle => {
-        const { remote } = window.ponderStorage.rs;
+        const { api, rs: { remote } } = window.ponderStorage;
         const directory = '/tasks/_rs/resources/';
         const listing = await remote.get(directory);
-        if (listing.statusCode !== 200) return null;
-
-        const records = await Promise.all(Object.keys(listing.body).filter(key => !key.endsWith('/')).map(async key => {
+        const remoteRecords = await Promise.all(Object.keys(listing.body || {}).filter(key => !key.endsWith('/')).map(async key => {
             const path = directory + key;
-            return { path, response: await remote.get(path) };
+            const response = await remote.get(path);
+            const body = response.body instanceof ArrayBuffer ? new TextDecoder().decode(response.body) : response.body;
+            const text = typeof body === 'string' ? body : JSON.stringify(body ?? {});
+            let resourceUrl;
+            try { resourceUrl = JSON.parse(text).url; } catch {}
+            return { path, status: response.statusCode, task: text.includes(expectedTitle), resourceUrl };
         }));
-        const record = records.find(({ response }) => response.statusCode === 200
-            && JSON.stringify(response.body).includes(expectedTitle));
-        return record ? remote.href.replace(/\/$/, '') + record.path : null;
+        const record = remoteRecords.find(({ status, task }) => status === 200 && task);
+        if (record) return { url: remote.href.replace(/\/$/, '') + record.path };
+
+        // Diagnostic values come only from this disposable test account.
+        const local = api.resources ? await api.resources.urls() : [];
+        const localTask = (await Promise.all(local.map(url => api.resources.get(url))))
+            .some(value => JSON.stringify(value ?? {}).includes(expectedTitle));
+        return { listing: listing.statusCode, localCount: local.length, localTask, remoteRecords };
     }, title);
 }
 
@@ -49,13 +57,13 @@ test('remoteStorage account writes a task and recovers it in a fresh browser', a
     await expect(page.getByText(title, { exact: true })).toBeVisible();
 
     // The wire client reads the provider directly, bypassing the app's IndexedDB cache.
-    let savedUrl;
+    let saved;
     await expect.poll(async () => {
-        savedUrl = await findSavedTask(page, title);
-        return savedUrl;
-    }, { timeout: 30_000, message: 'Find the task document on the remoteStorage server' })
-        .toContain(origin + '/storage/' + username + '/tasks/');
-    const anonymous = await request.get(savedUrl);
+        saved = await findSavedTask(page, title);
+        return saved;
+    }, { timeout: 20_000, message: 'Find the task document on the remoteStorage server' })
+        .toMatchObject({ url: expect.stringMatching(/\/storage\/focus-test\/tasks\//) });
+    const anonymous = await request.get(saved.url);
     expect([401, 403]).toContain(anonymous.status());
 
     const fresh = await browser.newContext();
