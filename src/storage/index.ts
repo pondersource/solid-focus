@@ -168,7 +168,7 @@ export class RemoteStorageAuthenticator extends Authenticator {
         } else {
             // The adapter already supplies the profile for its virtual Pod.
             // Avoid Aerogel refreshing it before emitting the cloud login event.
-            Solid.setState({ staleProfiles: Solid.staleProfiles.filter(webId => webId !== user.webId) });
+            Solid.setState({ staleProfiles: Solid.staleProfiles.filter((webId) => webId !== user.webId) });
         }
 
         this.context = api;
