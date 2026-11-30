@@ -1,5 +1,3 @@
-import './src/atomic/browser-storage';
-
 import i18n from '@aerogel/plugin-i18n';
 import { App as AerogelApp, Events, bootstrapApplication } from '@aerogel/core';
 import { bootModelsFromViteGlob, setEngine } from 'soukai';

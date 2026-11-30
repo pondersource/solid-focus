@@ -1,9 +1,9 @@
 // Aerogel persists UI preferences through the Web Storage API. Give those
 // preferences frame-local storage while task documents use the drive engine.
-function useFrameStorage(): void {
-    for (const property of ['localStorage', 'sessionStorage'] as const) {
-        const entries = new Map<string, string>();
-        const storage: Storage = {
+(() => {
+    for (const property of ['localStorage', 'sessionStorage']) {
+        const entries = new Map();
+        const storage = {
             get length() {
                 return entries.size;
             },
@@ -16,6 +16,4 @@ function useFrameStorage(): void {
 
         Object.defineProperty(window, property, { configurable: true, value: storage });
     }
-}
-
-useFrameStorage();
+})();

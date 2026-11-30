@@ -1,4 +1,5 @@
 import { Buffer } from 'node:buffer';
+import { readFileSync } from 'node:fs';
 import { URL, fileURLToPath } from 'node:url';
 
 import Aerogel, { AerogelResolver } from '@aerogel/vite';
@@ -38,7 +39,9 @@ function inlineDriveStyles(): Plugin {
 
                 const styles = Object.values(bundle).filter((file) => file.type === 'asset' && file.fileName.endsWith('.css'));
                 if (styles.length !== 1) this.error('The Focus drive bundle must contain one stylesheet.');
-                entry.code = 'const focusAtomicCss = ' + JSON.stringify(String(styles[0].source)) + ';\n' + entry.code;
+                const prelude = readFileSync(new URL('./src/atomic/browser-storage.js', import.meta.url), 'utf8');
+                const css = JSON.stringify(String(styles[0].source));
+                entry.code = prelude + '\nconst focusAtomicCss = ' + css + ';\n' + entry.code;
                 delete bundle[styles[0].fileName];
 
                 const bytes = Buffer.byteLength(entry.code);
