@@ -11,6 +11,20 @@ import type { Plugin } from 'vite';
 import { configDefaults, defineConfig } from 'vitest/config';
 import { FileSystemIconLoader } from 'unplugin-icons/loaders';
 
+function isolateDriveEnvironment(): Plugin {
+    return {
+        name: 'focus-drive-environment',
+        transform(source, id) {
+            if (!id.includes('/@noeldemartin/utils/')) return;
+
+            // Aerogel reads this dependency's environment during module loading.
+            // Probe only the frame's own global when checking for Cypress.
+            const code = source.replace(/(['"])Cypress\1\s+in\s+globalThis\.top\b/g, 'false');
+            if (code !== source) return { code, map: null };
+        },
+    };
+}
+
 function inlineDriveStyles(): Plugin {
     return {
         name: 'focus-inline-drive-styles',
@@ -58,7 +72,7 @@ export default defineConfig(({ mode }) => {
         test: { exclude: [...configDefaults.exclude, 'acceptance/**'] },
         publicDir: atomic ? false : fileURLToPath(new URL('./src/assets/public/', import.meta.url)),
         plugins: [
-            atomic && inlineDriveStyles(),
+            ...(atomic ? [isolateDriveEnvironment(), inlineDriveStyles()] : []),
             Aerogel({
                 lib: atomic,
                 name: 'Focus',
