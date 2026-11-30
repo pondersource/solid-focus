@@ -60,8 +60,10 @@ jobs:
                   curl --fail --silent --show-error --retry 12 --retry-all-errors --retry-delay 10 "$ACCEPTANCE_URL/" --output /dev/null
                   curl --fail --silent --show-error "$ACCEPTANCE_URL/atomic/focus-0.1.0.js" --output "$RUNNER_TEMP/focus-atomic.js"
                   cmp atomic/focus-0.1.0.js "$RUNNER_TEMP/focus-atomic.js"
-            - name: Verify live guest recovery and private Solid persistence
-              run: pnpm test:acceptance tasks.spec.cjs
+            - name: Install the remoteStorage test server
+              run: npm install --prefix "$RUNNER_TEMP/focus-rs" --no-audit --no-fund --save-exact armadietto@0.6.6
+            - name: Verify live guest recovery, Solid and remoteStorage persistence
+              run: FOCUS_ARMADIETTO_MODULE="$RUNNER_TEMP/focus-rs/node_modules/armadietto" pnpm test:acceptance tasks.spec.cjs remotestorage.spec.cjs
             - uses: actions/upload-artifact@v4
               if: failure()
               with:
