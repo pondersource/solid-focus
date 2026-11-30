@@ -38,3 +38,32 @@ jobs:
         steps:
             - uses: actions/deploy-pages@v4
               id: deployment
+
+    live:
+        needs: deploy
+        runs-on: ubuntu-latest
+        env:
+            ACCEPTANCE_URL: https://focus.pondersource.com
+        steps:
+            - uses: actions/checkout@v4
+            - uses: pnpm/action-setup@v4
+              with:
+                  version: 11.25.0
+            - uses: actions/setup-node@v4
+              with:
+                  node-version: '24'
+                  cache: 'pnpm'
+            - run: pnpm install --frozen-lockfile
+            - run: pnpm exec playwright install --with-deps chromium
+            - name: Wait for Focus and verify the published Atomic bundle
+              run: |
+                  curl --fail --silent --show-error --retry 12 --retry-all-errors --retry-delay 10 "$ACCEPTANCE_URL/" --output /dev/null
+                  curl --fail --silent --show-error "$ACCEPTANCE_URL/atomic/focus-0.1.0.js" --output "$RUNNER_TEMP/focus-atomic.js"
+                  cmp atomic/focus-0.1.0.js "$RUNNER_TEMP/focus-atomic.js"
+            - name: Verify live guest recovery and private Solid persistence
+              run: pnpm test:acceptance tasks.spec.cjs
+            - uses: actions/upload-artifact@v4
+              if: failure()
+              with:
+                  name: playwright-live-results
+                  path: test-results
