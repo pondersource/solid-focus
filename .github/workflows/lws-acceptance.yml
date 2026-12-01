@@ -1,12 +1,22 @@
 name: Focus LWS acceptance
-on: [pull_request, workflow_dispatch]
+on:
+    pull_request:
+        paths:
+            - '.github/workflows/lws-acceptance.yml'
+            - 'acceptance/**'
+            - 'index.html'
+            - 'src/**'
+            - 'package.json'
+            - 'pnpm-lock.yaml'
+            - 'vite.config.ts'
+    workflow_dispatch:
 
 permissions:
     contents: read
 
 jobs:
     lws:
-        runs-on: ubuntu-latest
+        runs-on: ubuntu-24.04
         timeout-minutes: 25
         env:
             E2E_PORT: '4015'
