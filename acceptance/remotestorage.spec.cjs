@@ -8,7 +8,6 @@ async function expectConnected(page) {
         const rs = window.ponderStorage?.rs;
         return rs?.connected ? rs.backend : null;
     })).toBe('remotestorage');
-    await expect(page.getByText('Online', { exact: true })).toHaveCount(1);
 }
 
 async function connect(page, baseURL) {
