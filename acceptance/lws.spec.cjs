@@ -92,6 +92,24 @@ async function connect(page, account) {
     })).toBe('lws');
 }
 
+async function findStoredTask(page, title, path) {
+    return page.evaluate(async ({ title, path }) => {
+        const { remote } = window.ponderStorage.rs;
+        const directory = '/tasks/_rs/resources/';
+        const listing = await remote.get(directory);
+        const keys = path ? [path] : Object.keys(listing.body ?? {}).filter(key => !key.endsWith('/'))
+            .map(key => directory + key);
+        for (const key of keys) {
+            const response = await remote.get(key);
+            const body = response.body instanceof ArrayBuffer ? new TextDecoder().decode(response.body) : response.body;
+            if (response.statusCode === 200 && JSON.stringify(body ?? '').includes(title)) {
+                return { path: key, listingStatus: listing.statusCode };
+            }
+        }
+        return { path: null, listingStatus: listing.statusCode, entries: keys.length };
+    }, { title, path });
+}
+
 test('writes a private task through LWS and recovers it after signing in on a fresh browser', async ({
     page, browser, baseURL, playwright,
 }) => {
@@ -122,8 +140,17 @@ test('writes a private task through LWS and recovers it after signing in on a fr
         await api.dispose();
     }
 
+    let stored;
+    await expect.poll(async () => {
+        stored = await findStoredTask(page, title);
+        return stored;
+    }, { timeout: 20_000, message: 'Find the task through the LWS storage index before navigating' })
+        .toMatchObject({ path: expect.any(String) });
+    await expect(page.getByText('Online', { exact: true })).toHaveCount(1, { timeout: 20_000 });
+
     await page.reload();
     await page.waitForFunction(() => window.ponderStorage);
+    await page.evaluate(() => window.ponderStorage.ready);
     // The current LWS runtime remembers the address and keeps credentials in memory.
     expect(await page.evaluate(() => window.ponderStorage.rs.connected)).toBe(false);
 
@@ -134,6 +161,9 @@ test('writes a private task through LWS and recovers it after signing in on a fr
         await configure(second, account.options);
         await second.goto(baseURL);
         await connect(second, account);
+        await expect.poll(() => findStoredTask(second, title, stored.path), {
+            timeout: 20_000, message: 'Read the persisted task through a new LWS connection',
+        }).toMatchObject({ path: stored.path });
         await expect(second.getByText(title, { exact: true })).toBeVisible({ timeout: 30_000 });
     } finally {
         await fresh.close();
