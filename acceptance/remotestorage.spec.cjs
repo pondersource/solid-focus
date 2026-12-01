@@ -40,11 +40,12 @@ async function connect(page, baseURL) {
 }
 
 async function disconnect(page) {
-    const widget = page.locator('#storage-widget .rs-widget');
-    if (await widget.evaluate(element => element.classList.contains('rs-closed'))) {
-        await widget.locator('.rs-widget-icon').click();
-    }
-    await widget.locator('.rs-box-connected .rs-disconnect').click({ timeout: 10_000 });
+    await expect(page.getByText('Online', { exact: true })).toHaveCount(1, { timeout: 20_000 });
+    await page.getByRole('button', { name: 'Open account', exact: true }).click();
+    await page.getByRole('button', { name: 'Log out', exact: true }).click({ timeout: 10_000 });
+    await page.getByRole('dialog').or(page.getByRole('alertdialog'))
+        .filter({ hasText: 'Log out from this device?' })
+        .getByRole('button', { name: 'Log out', exact: true }).click({ timeout: 10_000 });
     await expect.poll(() => page.evaluate(() => window.ponderStorage.rs.connected)).toBe(false);
     await expect(page.getByRole('button', { name: 'Configuration', exact: true })).toBeVisible();
 }
