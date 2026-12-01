@@ -2,8 +2,6 @@ import Model from './Task.schema';
 
 export default class Task extends Model {
 
-    public static onCompletionChanged?: (task: Task) => void;
-
     public get completed(): boolean {
         return !!this.completedAt;
     }
@@ -13,8 +11,13 @@ export default class Task extends Model {
     }
 
     public async toggle(): Promise<void> {
-        await this.update({ completedAt: this.completed ? null : new Date() });
-        Task.onCompletionChanged?.(this);
+        if (this.completed) {
+            await this.update({ completedAt: null });
+
+            return;
+        }
+
+        await this.update({ completedAt: new Date() });
     }
 
     protected async beforeSave(): Promise<void> {

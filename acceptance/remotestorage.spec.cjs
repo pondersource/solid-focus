@@ -150,6 +150,8 @@ test('remoteStorage persists task changes across reload and reconnect without re
     await expect.poll(async () => (await readTask(page, title, saved.path)).triples, { timeout: 20_000 })
         .toEqual(expect.arrayContaining([expect.stringContaining('<https://schema.org/description> "' + description + '"')]));
 
+    // The provider can acknowledge a write while Focus is still reconciling its local models.
+    await expect(page.getByText('Online', { exact: true })).toHaveCount(1, { timeout: 20_000 });
     await taskRow(page, title).getByRole('checkbox').click();
     try {
         await expect.poll(async () => (await readTask(page, title, saved.path)).triples, { timeout: 20_000 })
@@ -186,6 +188,7 @@ test('remoteStorage persists task changes across reload and reconnect without re
         await expect(second.getByText(description, { exact: true })).toBeVisible();
         await expect(second.getByRole('button', { name: 'Undo task', exact: true })).toBeVisible();
 
+        await expect(second.getByText('Online', { exact: true })).toHaveCount(1, { timeout: 20_000 });
         await second.getByRole('button', { name: 'Delete', exact: true }).click();
         await second.getByRole('dialog').or(second.getByRole('alertdialog'))
             .getByRole('button', { name: 'Delete', exact: true }).click();
