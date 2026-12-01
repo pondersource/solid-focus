@@ -132,7 +132,9 @@ test('remoteStorage persists task changes across reload and reconnect without re
     await expect.poll(async () => (await readTask(page, title, saved.path)).triples, { timeout: 20_000 })
         .toEqual(expect.arrayContaining([expect.stringContaining('<https://schema.org/description> "' + description + '"')]));
 
-    await page.getByRole('button', { name: 'Complete', exact: true }).click();
+    await taskRow(page, title).getByRole('checkbox').click();
+    await showCompleted(page);
+    await expect(taskRow(page, title).getByRole('checkbox')).toBeChecked();
     await expect.poll(async () => (await readTask(page, title, saved.path)).triples, { timeout: 20_000 })
         .toEqual(expect.arrayContaining([expect.stringContaining(
             '<https://schema.org/actionStatus> <https://schema.org/CompletedActionStatus>',
@@ -163,8 +165,11 @@ test('remoteStorage persists task changes across reload and reconnect without re
         await second.getByRole('dialog').or(second.getByRole('alertdialog'))
             .getByRole('button', { name: 'Delete', exact: true }).click();
         await expect(taskRow(second, title)).toHaveCount(0);
-        await expect.poll(async () => (await readTask(second, title, saved.path)).status, { timeout: 20_000 })
-            .toBe(404);
+        // Focus syncs a deletion as a tombstone so older clients do not resurrect the task.
+        await expect.poll(async () => (await readTask(second, title, saved.path)).triples, { timeout: 20_000 })
+            .toEqual(expect.arrayContaining([expect.stringContaining(
+                '<http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <https://vocab.noeldemartin.com/crdt/Tombstone>',
+            )]));
     } finally {
         await fresh.close();
     }
