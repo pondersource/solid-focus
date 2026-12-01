@@ -7,7 +7,7 @@ import { enableIntegrationDiscovery } from './integration-settings-utils';
 import { before, waitForDriveSettled, waitForSynced } from './test-utils';
 
 const catalog = 'https://focus.pondersource.com/atomic/test-catalog.json';
-const moduleUrl = new URL('focus-0.2.0.js', catalog).href;
+const moduleUrl = new URL('focus-0.2.1.js', catalog).href;
 const core = 'https://atomicdata.dev/properties/';
 const integration = 'https://atomicdata.dev/integrations/properties/';
 
@@ -27,7 +27,7 @@ test('installs the original Focus UI and reopens tasks from the same Atomic driv
             [core + 'name']: 'Focus',
             [integration + 'enabled']: true,
             [integration + 'experimental']: false,
-            [integration + 'version']: '0.2.0',
+            [integration + 'version']: '0.2.1',
             [integration + 'app-module']: moduleUrl,
             [integration + 'app-module-integrity']: integrity,
             [integration + 'app-row-name']: 'Task',

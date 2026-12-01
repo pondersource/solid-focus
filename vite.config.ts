@@ -39,7 +39,7 @@ function inlineDriveStyles(): Plugin {
         generateBundle: {
             order: 'post',
             handler(_, bundle) {
-                const entry = bundle['focus-0.2.0.js'];
+                const entry = bundle['focus-0.2.1.js'];
                 if (entry?.type !== 'chunk' || !entry.exports.includes('view')) {
                     this.error('The Focus drive bundle must export view().');
                 }
@@ -76,7 +76,7 @@ export default defineConfig(({ mode }) => {
             rollupOptions: {
                 input: [fileURLToPath(new URL('./atomic.ts', import.meta.url))],
                 preserveEntrySignatures: 'strict',
-                output: { inlineDynamicImports: true, entryFileNames: 'focus-0.2.0.js' },
+                output: { inlineDynamicImports: true, entryFileNames: 'focus-0.2.1.js' },
             },
         } : { sourcemap: true },
         test: { exclude: [...configDefaults.exclude, 'acceptance/**'] },

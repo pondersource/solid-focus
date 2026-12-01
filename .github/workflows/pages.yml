@@ -22,7 +22,11 @@ jobs:
                   cache: 'pnpm'
             - run: pnpm install --frozen-lockfile
             - run: pnpm build
-            - run: cp -R atomic dist/
+            - run: pnpm build:atomic
+            - run: |
+                  cp -R atomic dist/
+                  cp dist-atomic/focus-0.2.1.js dist/atomic/
+                  openssl dgst -sha384 -binary dist/atomic/focus-0.2.1.js | openssl base64 -A > dist/atomic/focus-0.2.1.sha384
             - uses: actions/upload-pages-artifact@v3
               with:
                   path: dist
@@ -60,6 +64,10 @@ jobs:
                   curl --fail --silent --show-error --retry 12 --retry-all-errors --retry-delay 10 "$ACCEPTANCE_URL/" --output /dev/null
                   curl --fail --silent --show-error "$ACCEPTANCE_URL/atomic/focus-0.1.0.js" --output "$RUNNER_TEMP/focus-atomic.js"
                   cmp atomic/focus-0.1.0.js "$RUNNER_TEMP/focus-atomic.js"
+                  curl --fail --silent --show-error "$ACCEPTANCE_URL/atomic/focus-0.2.1.js" --output "$RUNNER_TEMP/focus-0.2.1.js"
+                  expected=$(curl --fail --silent --show-error "$ACCEPTANCE_URL/atomic/focus-0.2.1.sha384")
+                  actual=$(openssl dgst -sha384 -binary "$RUNNER_TEMP/focus-0.2.1.js" | openssl base64 -A)
+                  test "$expected" = "$actual"
             - name: Install the remoteStorage test server
               run: npm install --prefix "$RUNNER_TEMP/focus-rs" --no-audit --no-fund --save-exact armadietto@0.6.6
             - name: Verify live guest recovery, Solid and remoteStorage persistence

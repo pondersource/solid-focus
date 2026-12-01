@@ -81,7 +81,7 @@ jobs:
             - uses: actions/upload-artifact@v4
               with:
                   name: focus-atomic-candidate
-                  path: dist-atomic/focus-0.2.0.js
+                  path: dist-atomic/focus-0.2.1.js
 
     atomic-iframe:
         needs: atomic-bundle
@@ -128,7 +128,7 @@ jobs:
               working-directory: atomic-host/browser
               run: |
                   cp ../../focus-app/acceptance/atomic-drive.host.ts e2e/tests/focus-atomic-drive.spec.ts
-                  FOCUS_ATOMIC_BUNDLE="$GITHUB_WORKSPACE/dist-atomic/focus-0.2.0.js" pnpm test-e2e:local focus-atomic-drive.spec.ts --workers=1 --retries=0
+                  FOCUS_ATOMIC_BUNDLE="$GITHUB_WORKSPACE/dist-atomic/focus-0.2.1.js" pnpm test-e2e:local focus-atomic-drive.spec.ts --workers=1 --retries=0
             - name: Show failing Atomic setup or test logs
               if: failure()
               run: |
