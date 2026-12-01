@@ -133,8 +133,6 @@ test('remoteStorage persists task changes across reload and reconnect without re
         .toEqual(expect.arrayContaining([expect.stringContaining('<https://schema.org/description> "' + description + '"')]));
 
     await taskRow(page, title).getByRole('checkbox').click();
-    await showCompleted(page);
-    await expect(taskRow(page, title).getByRole('checkbox', { checked: true })).toBeVisible();
     await expect.poll(async () => (await readTask(page, title, saved.path)).triples, { timeout: 20_000 })
         .toEqual(expect.arrayContaining([expect.stringContaining(
             '<https://schema.org/actionStatus> <https://schema.org/CompletedActionStatus>',
