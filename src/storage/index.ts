@@ -144,7 +144,18 @@ export class RemoteStorageAuthenticator extends Authenticator {
     protected async restoreSession(): Promise<void> {
         const user = await storage.restore();
 
-        if (user && shouldRestoreAccount()) await this.activate(user);
+        if (user) {
+            if (shouldRestoreAccount()) await this.activate(user);
+
+            return;
+        }
+
+        // Aerogel retries the saved login URL as a Solid issuer when this
+        // authenticator cannot restore it. Adapter identities only work
+        // with a connected backend, such as LWS after interactive sign-in.
+        if (Solid.previousSession?.loginUrl === storage.api.webId) {
+            Solid.setState({ previousSession: null });
+        }
     }
 
     private async activate(user: SolidUserProfile): Promise<AuthSession> {
