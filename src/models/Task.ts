@@ -1,14 +1,8 @@
-import { Events } from '@aerogel/core';
-
 import Model from './Task.schema';
 
-declare module '@aerogel/core' {
-    export interface EventsPayload {
-        'focus:task-completion-changed': Task;
-    }
-}
-
 export default class Task extends Model {
+
+    public static onCompletionChanged?: (task: Task) => void;
 
     public get completed(): boolean {
         return !!this.completedAt;
@@ -20,7 +14,7 @@ export default class Task extends Model {
 
     public async toggle(): Promise<void> {
         await this.update({ completedAt: this.completed ? null : new Date() });
-        await Events.emit('focus:task-completion-changed', this);
+        Task.onCompletionChanged?.(this);
     }
 
     protected async beforeSave(): Promise<void> {

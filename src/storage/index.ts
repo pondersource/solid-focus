@@ -1,4 +1,3 @@
-import { Events } from '@aerogel/core';
 import { Cloud } from '@aerogel/plugin-local-first';
 import { Authenticator, Solid } from '@aerogel/plugin-solid';
 import { SolidEngine } from 'soukai-solid';
@@ -187,13 +186,13 @@ export class RemoteStorageAuthenticator extends Authenticator {
 export const authenticator = new RemoteStorageAuthenticator();
 let changingAccount = Promise.resolve();
 
-Events.on('focus:task-completion-changed', (task) => {
+Task.onCompletionChanged = (task) => {
     if (Solid.session?.authenticator !== authenticator || storage.api.nativeSolidDocuments || !Cloud.autoPush) return;
 
     // The generic queue skips edits during an active sync. Pass the updated
     // model explicitly so the already-running job cannot clear this change.
     Cloud.syncIfOnline(task).catch(showStorageError);
-});
+};
 
 storage.onUser((user) => {
     const restored = restoringConnection;
