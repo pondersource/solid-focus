@@ -1,0 +1,44 @@
+name: Focus LWS acceptance
+on: [pull_request, workflow_dispatch]
+
+permissions:
+    contents: read
+
+jobs:
+    lws:
+        runs-on: ubuntu-latest
+        timeout-minutes: 25
+        env:
+            E2E_PORT: '4015'
+            FOCUS_LWS_SERVER: https://127.0.0.1:4015/
+        steps:
+            - uses: actions/checkout@v4
+            - uses: actions/checkout@v4
+              with:
+                  repository: pondersource/solid-memo
+                  ref: 5756966db22603fd28fb44767b9f22c5b109bff8
+                  path: lws-fixtures
+                  persist-credentials: false
+            - uses: pnpm/action-setup@v4
+              with:
+                  version: 11.25.0
+                  run_install: false
+            - uses: actions/setup-node@v4
+              with:
+                  node-version: '24'
+                  cache: pnpm
+            - run: pnpm install --frozen-lockfile
+            - run: pnpm exec playwright install --with-deps chromium
+            - name: Start disposable TLS and LWS servers
+              run: docker compose -f lws-fixtures/e2e/pod/servers/css-lws/signed-in.yml up -d --build
+            - name: Wait for the OpenID issuer
+              run: curl --insecure --fail --silent --show-error --retry 20 --retry-all-errors --retry-delay 2 "${FOCUS_LWS_SERVER}.well-known/openid-configuration" --output /dev/null
+            - run: pnpm test:acceptance lws.spec.cjs
+            - name: Print fixture logs
+              if: failure()
+              run: docker compose -f lws-fixtures/e2e/pod/servers/css-lws/signed-in.yml logs --tail 80
+            - uses: actions/upload-artifact@v4
+              if: failure()
+              with:
+                  name: focus-lws-results
+                  path: test-results
