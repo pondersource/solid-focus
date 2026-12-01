@@ -335,3 +335,6 @@ user:
     settings: Settings
     menu: Configuration
     anonymous: Anonymous
+
+drive:
+    firstTask: Add your first task to the current drive.

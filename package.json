@@ -6,6 +6,7 @@
     "repository": "github:pondersource/solid-focus",
     "scripts": {
         "build": "vite build",
+        "build:atomic": "vite build --mode atomic",
         "cy:dev": "concurrently --kill-others \"npm run test:serve-app\" \"npm run test:serve-pod\" \"npm run cy:open\"",
         "cy:open": "cypress open --config-file ./cypress/cypress.config.ts --e2e --browser chromium",
         "cy:run": "cypress run --config-file ./cypress/cypress.config.ts",

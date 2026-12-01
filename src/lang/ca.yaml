@@ -336,3 +336,6 @@ user:
     settings: Configuració
     menu: Configuració
     anonymous: Anònim
+
+drive:
+    firstTask: Afegeix la primera tasca a la unitat actual.

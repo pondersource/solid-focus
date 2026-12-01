@@ -18,7 +18,7 @@
                     {{ $t('notFound.home') }}
                 </Button>
                 <Button
-                    v-if="!$solid.hasLoggedIn()"
+                    v-if="!atomicMode && !$solid.hasLoggedIn()"
                     variant="ghost"
                     class="text-sm"
                     @click="openStorage()"
@@ -31,6 +31,7 @@
 </template>
 
 <script setup lang="ts">
+import { atomicMode } from '@/atomic/mode';
 import { openStorage } from '@/storage';
 
 defineProps<{ langKey: string; langParams?: Record<string, string> }>();

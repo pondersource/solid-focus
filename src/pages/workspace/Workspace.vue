@@ -28,6 +28,7 @@ import { Cloud } from '@aerogel/plugin-local-first';
 import { computed, watchEffect } from 'vue';
 import { Solid } from '@aerogel/plugin-solid';
 
+import { atomicMode } from '@/atomic/mode';
 import Workspaces from '@/services/Workspaces';
 import { DEFAULT_COLOR, clearThemeVariables, setThemeVariables } from '@/utils/theme';
 import type Workspace from '@/models/Workspace';
@@ -40,6 +41,7 @@ defineProps<{
 
 const workspaceColor = computed(() => Workspaces.current?.color ?? DEFAULT_COLOR);
 const settingUpCloud = computed(() => {
+    if (atomicMode) return false;
     if (Cloud.setupOngoing) {
         return true;
     }
@@ -47,7 +49,7 @@ const settingUpCloud = computed(() => {
     return Solid.isLoggedIn() && !Cloud.ready && !Cloud.setupDismissed;
 });
 const migratingCloud = computed(() => {
-    if (!Solid.isLoggedIn() || !Cloud.ready || Cloud.migrationPostponed) {
+    if (atomicMode || !Solid.isLoggedIn() || !Cloud.ready || Cloud.migrationPostponed) {
         return false;
     }
 

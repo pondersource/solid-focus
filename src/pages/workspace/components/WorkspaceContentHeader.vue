@@ -20,17 +20,18 @@
             variant="ghost"
             :aria-label="$t('workspace.search')"
             :title="$t('workspace.search')"
-            :class="$solid.hasLoggedIn() && 'mr-2'"
+            :class="!atomicMode && $solid.hasLoggedIn() && 'mr-2'"
             @click="$ui.modal(WorkspaceSearchModal)"
         >
             <i-zondicons-search class="size-5" />
         </Button>
-        <StorageAccount />
+        <StorageAccount v-if="!atomicMode" />
     </div>
 </template>
 
 <script setup lang="ts">
 import { UI } from '@aerogel/core';
+import { atomicMode } from '@/atomic/mode';
 import StorageAccount from '@/components/StorageAccount.vue';
 
 import { watchKeyboardShortcut } from '@/utils/composables';

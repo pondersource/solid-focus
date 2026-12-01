@@ -8,7 +8,7 @@
             <Markdown lang-key="landing.getStarted.a11yIntro" :lang-params="{ issuesUrl }" class="sr-only" />
 
             <Markdown
-                lang-key="landing.getStarted.intro"
+                :lang-key="atomicMode ? 'drive.firstTask' : 'landing.getStarted.intro'"
                 class="mx-auto mt-2 max-w-lg text-center font-light text-gray-600"
             />
 
@@ -34,14 +34,19 @@
                 </div>
             </div>
 
-            <AdvancedOptions v-if="$solid.hasLoggedIn()" class="mt-4">
+            <AdvancedOptions v-if="!atomicMode && $solid.hasLoggedIn()" class="mt-4">
                 <Markdown lang-key="landing.getStarted.advanced.intro" class="text-gray-600" />
                 <Input name="workspaceName" :label="$t('landing.getStarted.advanced.workspaceName')" class="mt-4" />
                 <Input name="workspaceUrl" :label="$t('landing.getStarted.advanced.workspaceUrl')" class="mt-4" />
             </AdvancedOptions>
 
             <div class="mt-4 flex justify-between">
-                <Button variant="ghost" class="px-3.5 py-2.5 text-sm font-semibold" @click="cancel()">
+                <Button
+                    v-if="!atomicMode"
+                    variant="ghost"
+                    class="px-3.5 py-2.5 text-sm font-semibold"
+                    @click="cancel()"
+                >
                     <i-zondicons-arrow-left class="size-3" />
                     <span class="ml-1.5">{{ $t('landing.getStarted.back') }}</span>
                 </Button>
@@ -60,18 +65,24 @@ import { computed } from 'vue';
 import { Solid } from '@aerogel/plugin-solid';
 import { urlResolve } from '@noeldemartin/utils';
 
+import { atomicMode } from '@/atomic/mode';
 import Workspace from '@/models/Workspace';
 import { DEFAULT_COLOR } from '@/utils/theme';
 
+const connected = !atomicMode && Solid.hasLoggedIn();
 const form = useForm({
     draft: requiredStringInput(),
     workspaceName: requiredStringInput(translate('landing.getStarted.defaultWorkspaceName')),
-    workspaceUrl: stringInput(undefined, { rules: Solid.hasLoggedIn() ? ['required', 'container_url'] : [] }),
+    workspaceUrl: stringInput(undefined, { rules: connected ? ['required', 'container_url'] : [] }),
 });
 const issuesUrl = computed(() => urlResolve(App.sourceUrl ?? '', 'issues'));
-const loginError = computed(() => Solid.previousSession?.error ?? Solid.loginStartupError ?? Cloud.syncError);
+const loginError = computed(() => {
+    if (atomicMode) return null;
 
-if (Solid.hasLoggedIn()) {
+    return Solid.previousSession?.error ?? Solid.loginStartupError ?? Cloud.syncError;
+});
+
+if (!atomicMode && Solid.hasLoggedIn()) {
     const workspace = new Workspace({ name: form.workspaceName });
 
     workspace.mintUrl();
@@ -80,7 +91,7 @@ if (Solid.hasLoggedIn()) {
 }
 
 async function cancel() {
-    if (Solid.hasLoggedIn()) {
+    if (!atomicMode && Solid.hasLoggedIn()) {
         await Solid.logout(true);
     }
 
