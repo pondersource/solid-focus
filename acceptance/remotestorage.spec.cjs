@@ -40,9 +40,11 @@ async function connect(page, baseURL) {
 }
 
 async function disconnect(page) {
-    const button = page.locator('.rs-box-connected .rs-disconnect');
-    if (!await button.isVisible()) await page.locator('.rs-widget-icon').click();
-    await button.click();
+    const widget = page.locator('#storage-widget .rs-widget');
+    if (await widget.evaluate(element => element.classList.contains('rs-closed'))) {
+        await widget.locator('.rs-widget-icon').click();
+    }
+    await widget.locator('.rs-box-connected .rs-disconnect').click({ timeout: 10_000 });
     await expect.poll(() => page.evaluate(() => window.ponderStorage.rs.connected)).toBe(false);
     await expect(page.getByRole('button', { name: 'Configuration', exact: true })).toBeVisible();
 }

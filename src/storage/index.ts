@@ -1,6 +1,9 @@
+import { Events } from '@aerogel/core';
+import { Cloud } from '@aerogel/plugin-local-first';
 import { Authenticator, Solid } from '@aerogel/plugin-solid';
 import { SolidEngine } from 'soukai-solid';
 import { fetchLoginUserProfile } from '@noeldemartin/solid-utils';
+import { watch } from 'vue';
 import type { AuthSession } from '@aerogel/plugin-solid';
 import type { SolidUserProfile } from '@noeldemartin/solid-utils';
 
@@ -184,6 +187,35 @@ export class RemoteStorageAuthenticator extends Authenticator {
 
 export const authenticator = new RemoteStorageAuthenticator();
 let changingAccount = Promise.resolve();
+
+Events.on('cloud:sync-started', () => {
+    const session = Solid.session;
+
+    if (session?.authenticator !== authenticator || storage.api.nativeSolidDocuments || !Cloud.autoPush) return;
+
+    // The local-first queue skips edits made during an active sync, including
+    // after its last write. RemoteStorage can already have acknowledged the
+    // write while Cloud is still finishing that sync.
+    let updatedDuringSync = false;
+    const stop = watch(
+        () => Cloud.localModelUpdates,
+        (updates, previous) => {
+            updatedDuringSync ||= Object.entries(updates).some(([url, count]) => count > (previous[url] ?? 0));
+        },
+        { flush: 'sync' },
+    );
+
+    Events.once('cloud:sync-completed', () => {
+        stop();
+
+        if (!updatedDuringSync || Solid.session !== session || !Cloud.dirty || !Cloud.autoPush || Cloud.syncError) {
+            return;
+        }
+
+        // The current sync still holds Cloud's lock while emitting this event.
+        Cloud.syncIfOnline().catch(showStorageError);
+    });
+});
 
 storage.onUser((user) => {
     const restored = restoringConnection;
