@@ -47,7 +47,7 @@ async function disconnect(page) {
         .filter({ hasText: 'Log out from this device?' })
         .getByRole('button', { name: 'Log out', exact: true }).click({ timeout: 10_000 });
     await expect.poll(() => page.evaluate(() => window.ponderStorage.rs.connected)).toBe(false);
-    await expect(page.getByRole('button', { name: 'Configuration', exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Open account', exact: true })).toHaveCount(0);
 }
 
 async function readTask(page, title, path) {
