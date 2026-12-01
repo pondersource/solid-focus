@@ -58,7 +58,10 @@ async function readTask(page, title, path) {
 
             const body = response.body instanceof ArrayBuffer ? new TextDecoder().decode(response.body) : response.body;
             const record = typeof body === 'string' ? JSON.parse(body) : body;
-            return { status: 200, path: key, url: remote.href.replace(/\/$/, '') + key, triples: record.resource.triples };
+            return {
+                status: 200, path: key, url: remote.href.replace(/\/$/, '') + key,
+                documentUrl: record.url, triples: record.resource.triples,
+            };
         };
 
         if (path) return read(path);
@@ -97,13 +100,26 @@ test('remoteStorage persists task changes across reload and reconnect without re
 }) => {
     const syntheticRequests = [];
     const profileErrors = [];
+    const syncDiagnostics = [];
     const watchProfile = page => {
         page.on('request', request => {
             const url = new URL(request.url());
             if (url.hostname.endsWith('.invalid')) syntheticRequests.push(url.href);
         });
         page.on('pageerror', error => {
+            syncDiagnostics.push(error.message);
             if (/not a valid webId/i.test(error.message)) profileErrors.push(error.message);
+        });
+        page.on('console', message => {
+            if (message.type() === 'error') syncDiagnostics.push(message.text());
+        });
+        page.on('response', response => {
+            const request = response.request();
+            if (request.method() !== 'PUT' || !response.url().includes('/tasks/_rs/resources/')) return;
+            syncDiagnostics.push({
+                status: response.status(),
+                completed: request.postData()?.includes('CompletedActionStatus'),
+            });
         });
     };
     watchProfile(page);
@@ -133,10 +149,19 @@ test('remoteStorage persists task changes across reload and reconnect without re
         .toEqual(expect.arrayContaining([expect.stringContaining('<https://schema.org/description> "' + description + '"')]));
 
     await taskRow(page, title).getByRole('checkbox').click();
-    await expect.poll(async () => (await readTask(page, title, saved.path)).triples, { timeout: 20_000 })
-        .toEqual(expect.arrayContaining([expect.stringContaining(
-            '<https://schema.org/actionStatus> <https://schema.org/CompletedActionStatus>',
-        )]));
+    try {
+        await expect.poll(async () => (await readTask(page, title, saved.path)).triples, { timeout: 20_000 })
+            .toEqual(expect.arrayContaining([expect.stringContaining(
+                '<https://schema.org/actionStatus> <https://schema.org/CompletedActionStatus>',
+            )]));
+    } catch (error) {
+        const localTask = await page.evaluate(async url => {
+            const document = await window.ponderStorage.api.readFocusDocument(url);
+            return document.tasks.map(({ status, completedAt }) => ({ status, completedAt }));
+        }, saved.documentUrl).catch(error => error.message);
+        console.log('Completion sync diagnostic', JSON.stringify({ localTask, syncDiagnostics }));
+        throw error;
+    }
 
     await page.reload();
     await expectConnected(page);
