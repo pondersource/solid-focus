@@ -208,7 +208,7 @@ Events.on('cloud:sync-started', () => {
     Events.once('cloud:sync-completed', () => {
         stop();
 
-        if (!updatedDuringSync || Solid.session !== session || !Cloud.dirty || !Cloud.autoPush || Cloud.syncError) {
+        if (!updatedDuringSync || Solid.session !== session || !Cloud.autoPush || Cloud.syncError) {
             return;
         }
 
