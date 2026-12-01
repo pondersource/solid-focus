@@ -1,6 +1,7 @@
 /* eslint-env browser */
 // Storage remains synchronous for Aerogel. Only persistent preferences are
 // mirrored through the Atomic host, which scopes them to this app and account.
+// eslint-disable-next-line @typescript-eslint/no-unused-vars -- Vite prepends this file to the Atomic entry that calls it.
 const focusLoadPreferences = (() => {
     const localEntries = new Map();
     let host;
