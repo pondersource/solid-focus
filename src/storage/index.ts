@@ -1,3 +1,4 @@
+import { Events } from '@aerogel/core';
 import { Cloud } from '@aerogel/plugin-local-first';
 import { Authenticator, Solid } from '@aerogel/plugin-solid';
 import { SolidEngine } from 'soukai-solid';
@@ -187,11 +188,21 @@ export const authenticator = new RemoteStorageAuthenticator();
 let changingAccount = Promise.resolve();
 
 Task.onCompletionChanged = (task) => {
-    if (Solid.session?.authenticator !== authenticator || storage.api.nativeSolidDocuments || !Cloud.autoPush) return;
+    const session = Solid.session;
+
+    if (session?.authenticator !== authenticator || storage.api.nativeSolidDocuments || !Cloud.autoPush) return;
+
+    const sync = () => {
+        if (Solid.session === session && Cloud.autoPush) Cloud.syncIfOnline(task).catch(showStorageError);
+    };
 
     // The generic queue skips edits during an active sync. Pass the updated
     // model explicitly so the already-running job cannot clear this change.
-    Cloud.syncIfOnline(task).catch(showStorageError);
+    if (Cloud.syncing) {
+        Events.once('cloud:sync-completed', sync);
+    } else {
+        sync();
+    }
 };
 
 storage.onUser((user) => {
