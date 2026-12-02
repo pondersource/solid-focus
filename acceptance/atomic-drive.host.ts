@@ -1,4 +1,4 @@
-// Run in the Atomic Server browser/e2e/tests directory against its local IAP stack.
+// Executed in the shared test suite's pinned Atomic host checkout.
 import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 
@@ -13,8 +13,8 @@ const integration = 'https://atomicdata.dev/integrations/properties/';
 
 test('installs the original Focus UI and reopens tasks from the same Atomic drive', async ({ page }, testInfo) => {
     test.setTimeout(150_000);
-    const path = process.env.FOCUS_ATOMIC_BUNDLE;
-    if (!path) throw new Error('Set FOCUS_ATOMIC_BUNDLE to the built Focus ES module.');
+    const path = process.env.APP_BUNDLE;
+    if (!path) throw new Error('Set APP_BUNDLE to the built Focus ES module.');
 
     const bundle = await readFile(path);
     const integrity = 'sha384-' + createHash('sha384').update(bundle).digest('base64');
