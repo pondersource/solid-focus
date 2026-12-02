@@ -85,62 +85,8 @@ jobs:
 
     atomic-iframe:
         needs: atomic-bundle
-        runs-on: ubuntu-latest
-        timeout-minutes: 40
-        env:
-            CARGO_BUILD_JOBS: '4'
-            ATOMIC_E2E_CARGO_PROFILE: dev
-        steps:
-            - uses: actions/checkout@v4
-              with:
-                  path: focus-app
-            - uses: actions/checkout@v4
-              with:
-                  repository: ontola/atomic-server
-                  ref: 0ba82e52d08e267b827b0e76c15a607b04ba16ce
-                  path: atomic-host
-                  persist-credentials: false
-            - uses: actions/download-artifact@v4
-              with:
-                  name: focus-atomic-candidate
-                  path: dist-atomic
-            - uses: dtolnay/rust-toolchain@1.98.1
-              with:
-                  targets: wasm32-unknown-unknown,wasm32-wasip2
-            - uses: Swatinem/rust-cache@v2
-              with:
-                  workspaces: atomic-host
-                  key: focus-atomic-iframe
-            - uses: pnpm/action-setup@v4
-              with:
-                  package_json_file: atomic-host/browser/package.json
-                  run_install: false
-            - uses: actions/setup-node@v4
-              with:
-                  node-version: '26'
-                  cache: pnpm
-                  cache-dependency-path: atomic-host/browser/pnpm-lock.yaml
-            - run: pnpm install --frozen-lockfile
-              working-directory: atomic-host/browser
-            - run: pnpm --filter @tomic/e2e exec playwright install-deps chromium
-              working-directory: atomic-host/browser
-            - name: Test Focus through Atomic’s real catalog and iframe
-              working-directory: atomic-host/browser
-              run: |
-                  cp ../../focus-app/acceptance/atomic-drive.host.ts e2e/tests/focus-atomic-drive.spec.ts
-                  FOCUS_ATOMIC_BUNDLE="$GITHUB_WORKSPACE/dist-atomic/focus-0.2.0.js" pnpm test-e2e:local focus-atomic-drive.spec.ts --workers=1 --retries=0
-            - name: Show failing Atomic setup or test logs
-              if: failure()
-              run: |
-                  for log in atomic-host/.e2e-runs/*/*.log; do
-                    if [ -f "$log" ]; then
-                      printf '%s\n' "$log"
-                      tail -n 80 "$log"
-                    fi
-                  done
-            - uses: actions/upload-artifact@v4
-              if: failure()
-              with:
-                  name: focus-atomic-browser-report
-                  include-hidden-files: true
-                  path: atomic-host/.e2e-runs/*/
+        uses: pondersource/unhosted-app-test-suite/.github/workflows/atomic.yml@588cdc57fb431d5add91e5f2ba7cfb447f5467d3
+        with:
+            artifact: focus-atomic-candidate
+            bundle: focus-0.2.0.js
+            spec: acceptance/atomic-drive.host.ts
