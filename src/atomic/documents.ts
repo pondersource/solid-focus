@@ -19,6 +19,10 @@ export interface DriveRow {
 }
 
 export interface DriveStore {
+    ui?: {
+        getPreferences(): Promise<Record<string, string>>;
+        setPreference(key: string, value: string | null): Promise<void>;
+    };
     getData(): Promise<{ table?: string; rowClass?: string }>;
     query(options: { property: string; value: string; page: number; pageSize: number }): Promise<string[]>;
     getMany(subjects: string[]): Promise<DriveRow[]>;

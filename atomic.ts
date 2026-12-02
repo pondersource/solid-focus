@@ -20,8 +20,10 @@ import Workspaces from './src/services/Workspaces';
 import { globals, services } from './src/services';
 
 declare const focusAtomicCss: string;
+declare const focusLoadPreferences: (ui: DriveStore['ui']) => Promise<void>;
 
 export async function view({ root, store }: { root: HTMLElement; store: DriveStore }): Promise<void> {
+    await focusLoadPreferences(store.ui);
     const documents = await openDriveDocuments<EngineDocument>(store);
     setEngine(driveEngine(documents));
     bootSolidModels();

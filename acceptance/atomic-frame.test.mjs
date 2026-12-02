@@ -7,7 +7,8 @@ const core = 'https://atomicdata.dev/properties/';
 const table = 'task-table';
 const rowClass = 'task-class';
 const rows = new Map();
-const bundle = await readFile(new URL('../dist-atomic/focus-0.2.0.js', import.meta.url));
+const preferences = new Map();
+const bundle = await readFile(new URL('../dist-atomic/focus-0.2.1.js', import.meta.url));
 
 const browser = await chromium.launch();
 try {
@@ -22,6 +23,12 @@ try {
     await page.exposeFunction('focusFixture', ({ op, ...request }) => {
         operations.push(op);
         switch (op) {
+            case 'getPreferences':
+                return Object.fromEntries(preferences);
+            case 'setPreference':
+                if (request.value === null) preferences.delete(request.key);
+                else preferences.set(request.key, request.value);
+                return;
             case 'data':
                 return { table, rowClass };
             case 'query':
@@ -71,6 +78,10 @@ try {
                 await view({
                     root: document.getElementById('root'),
                     store: {
+                        ui: {
+                            getPreferences: () => call('getPreferences'),
+                            setPreference: (key, value) => call('setPreference', { key, value }),
+                        },
                         getData: () => call('data'),
                         query: args => call('query', args),
                         getMany: async subjects => (await call('get', { subjects })).map(row),
@@ -87,8 +98,17 @@ try {
         await frame.getByRole('textbox', { name: 'Task name', exact: true }).fill('Smoke test task');
         await frame.getByRole('button', { name: 'Continue', exact: true }).click();
         await expect(frame.getByRole('checkbox', { name: 'Smoke test task' })).toBeVisible();
+        await frame.locator('html').evaluate(() => {
+            localStorage.setItem('atomic-smoke-pref', 'compact');
+            sessionStorage.setItem('atomic-smoke-session', 'temporary');
+        });
+        await expect.poll(() => preferences.get('atomic-smoke-pref')).toBe('compact');
         await page.reload();
         await expect(frame.getByRole('checkbox', { name: 'Smoke test task' })).toBeVisible();
+        assert.deepEqual(await frame.locator('html').evaluate(() => [
+            localStorage.getItem('atomic-smoke-pref'),
+            sessionStorage.getItem('atomic-smoke-session'),
+        ]), ['compact', null]);
         assert.deepEqual(errors, []);
     } catch (error) {
         if (errors.length) {
