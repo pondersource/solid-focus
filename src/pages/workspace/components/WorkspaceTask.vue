@@ -245,6 +245,7 @@ const form = useForm({
     important: booleanInput(),
 });
 const editing = ref(false);
+let openedValues: ReturnType<typeof getFormValues> | undefined;
 const workspaceTask = ref<Task>();
 const task = computedModel(() => workspaceTask.value);
 const important = computed(() => (editing.value ? form.important : task.value?.important));
@@ -261,15 +262,39 @@ const renderedDueDate = computed(() =>
         dateStyle: 'medium',
     }));
 
+function getFormValues(model: Task) {
+    return {
+        name: model.name,
+        description: model.description ?? '',
+        important: model.important ?? false,
+        dueDate: model.dueDate ?? null,
+    };
+}
+
+function isSameValue(a: unknown, b: unknown): boolean {
+    return a instanceof Date && b instanceof Date ? a.getTime() === b.getTime() : a === b;
+}
+
+/** Fills in the task. When the form is already open for it, what was typed since then stays. */
+function fillForm(model: Task) {
+    const values = getFormValues(model);
+    const previous = editing.value ? openedValues : undefined;
+    const isUntouched = (field: keyof typeof values) => !previous || isSameValue(form[field], previous[field]);
+
+    if (isUntouched('name')) form.name = values.name;
+    if (isUntouched('description')) form.description = values.description;
+    if (isUntouched('important')) form.important = values.important;
+    if (isUntouched('dueDate')) form.dueDate = values.dueDate;
+
+    openedValues = values;
+}
+
 function startEditing(field: string) {
     if (!task.value) {
         return;
     }
 
-    form.name = task.value.name;
-    form.description = task.value.description ?? '';
-    form.important = task.value.important ?? false;
-    form.dueDate = task.value.dueDate ?? null;
+    fillForm(task.value);
     editing.value = true;
 
     form.focus(field);
@@ -381,6 +406,12 @@ useWindowEvent('popstate', (event) => {
 });
 
 watch(task, () => (editing.value = false));
+
+// Another device can change the task while this form is open.
+watch(
+    () => task.value && getFormValues(task.value),
+    () => editing.value && task.value && fillForm(task.value),
+);
 
 watchEffect(async () => {
     if (Tasks.current && !Tasks.current.isSoftDeleted()) {

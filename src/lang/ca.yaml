@@ -250,6 +250,11 @@ task:
         title: Eliminar tasca
         message: Això eliminarà la tasca <code>{task}</code>.
 
+conflict:
+    changed: '"{title}" també s''ha modificat en un altre dispositiu. Ara es mostra aquella versió.'
+    deleted: '"{title}" s''ha esborrat en un altre dispositiu després que la modifiquessis aquí.'
+    useMine: Utilitza la meva versió
+
 notFound:
     title: "T'has perdut?"
     home: Anar a l'inici

@@ -20,7 +20,11 @@
                 <i-zondicons-arrow-right class="ml-1.5 size-2.5" />
             </Link>
             <div class="mt-4 flex flex-row-reverse justify-center gap-2">
-                <Button @click="$cloud.migrate()">
+                <Button
+                    :disabled="!!$cloud.migrationDisabledReason"
+                    :title="$cloud.migrationDisabledReason"
+                    @click="$cloud.migrate()"
+                >
                     {{ $t('cloud.migrate.continue') }}
                 </Button>
                 <Button variant="secondary" @click="$cloud.postponeMigration()">
@@ -41,7 +45,11 @@
                 <i-zondicons-arrow-right class="ml-1.5 size-2.5" />
             </Link>
             <div class="mt-4 flex flex-row-reverse justify-center gap-2">
-                <Button @click="$cloud.migrate()">
+                <Button
+                    :disabled="!!$cloud.migrationDisabledReason"
+                    :title="$cloud.migrationDisabledReason"
+                    @click="$cloud.migrate()"
+                >
                     {{ $t('cloud.migrate.submit') }}
                 </Button>
                 <Button variant="secondary" @click="dismiss()">

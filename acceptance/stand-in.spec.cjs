@@ -67,6 +67,49 @@ async function restart(page, storage) {
     await page.reload();
 }
 
+/** Keeps the changes of this device from the storage, while Focus goes on syncing with rs.js. Returns how to undo it. */
+async function cutOff(page) {
+    await page.evaluate(() => {
+        const call = window.__rsStubCall;
+        window.__rsStubCall = async (action, args) => {
+            if (window.isCutOff) return { error: 'Offline', message: 'No connection' };
+            return call(action, args);
+        };
+        window.isCutOff = true;
+    });
+    return () => page.evaluate(() => {
+        window.isCutOff = false;
+        return window.__rsStub.startSync();
+    });
+}
+
+async function describeTask(page, description) {
+    await page.getByRole('button', { name: 'Edit description', exact: true }).click();
+    await page.getByRole('textbox', { name: 'Description', exact: true }).fill(description);
+    await page.getByRole('button', { name: 'Save', exact: true }).click();
+    await expect(page.getByText(description, { exact: true })).toBeVisible();
+}
+
+async function deleteTask(page) {
+    await page.getByRole('button', { name: 'Delete', exact: true }).click();
+    await page.getByRole('dialog').or(page.getByRole('alertdialog')).getByRole('button', { name: 'Delete', exact: true }).click();
+}
+
+const notice = (page, text) => page.getByRole('alert').filter({ hasText: text });
+
+/** Two devices that show the same task. */
+async function onTwoDevices(page, storage, newDevice, name) {
+    await page.goto('./');
+    await addTask(page, name);
+    await saved(page, storage, name);
+    const other = await newDevice();
+    await other.goto('./');
+    await selectTask(other, name);
+    await synced(other);
+    await selectTask(page, name);
+    return other;
+}
+
 async function connect(page, storage) {
     await page.locator('.rs-choose-rs').click();
     await page.getByPlaceholder('user@provider.com').fill(storage.userAddress);
@@ -95,8 +138,7 @@ test('a task is saved, and its changes follow', async ({ page, storage }) => {
         .toContain('<https://schema.org/actionStatus> <https://schema.org/CompletedActionStatus>');
     await saved(page, storage, 'Buy bread');
 
-    await page.getByRole('button', { name: 'Delete', exact: true }).click();
-    await page.getByRole('dialog').or(page.getByRole('alertdialog')).getByRole('button', { name: 'Delete', exact: true }).click();
+    await deleteTask(page);
     // A mark stays behind, so that other devices delete the task too.
     await expect.poll(() => storage.json(path).resource.triples.join('\n')).toContain('<https://vocab.noeldemartin.com/crdt/Tombstone>');
     expect(savedTask(storage, 'Buy bread')).toBeUndefined();
@@ -182,8 +224,7 @@ test('a task made offline is saved when the connection is back', async ({ page, 
     await expect(taskRow(other, 'Made on the train')).toBeVisible();
 });
 
-// Focus reports "profile/card#me is not a valid webId" and never looks for changes. It does the same with the real rs.js.
-test.fixme('the Synchronize button looks for changes', async ({ page, storage }) => {
+test('the Synchronize button looks for changes', async ({ page, storage }) => {
     await page.goto('./');
     await addTask(page, 'Buy bread');
     await saved(page, storage, 'Buy bread');
@@ -195,14 +236,143 @@ test.fixme('the Synchronize button looks for changes', async ({ page, storage })
     await expect(failed).toHaveCount(0);
 });
 
-// Focus does not queue a change made in the last moments of a sync, so it stays on the device until the next sync.
-test.fixme('a change made right after a save is saved too', async ({ page, storage }) => {
+test('a change made right after a save is saved too', async ({ page, storage }) => {
     await page.goto('./');
     await addTask(page, 'Buy bread');
     await expect.poll(() => savedTask(storage, 'Buy bread'), { intervals: [50] }).toBeDefined();
     await taskRow(page, 'Buy bread').getByRole('checkbox').click();
     await expect.poll(() => statements(storage, 'Buy bread'), { timeout: 15_000 })
         .toContain('<https://schema.org/actionStatus> <https://schema.org/CompletedActionStatus>');
+});
+
+test('tasks that are added quickly are saved once', async ({ page, storage, newDevice }) => {
+    await page.goto('./');
+    await addTask(page, 'First');
+    await addTask(page, 'Second');
+    await addTask(page, 'Third');
+    await expect(page.getByText('There are local changes that haven\'t been synchronized yet.')).toHaveCount(0, { timeout: 20_000 });
+    await synced(page);
+
+    const other = await newDevice();
+    await other.goto('./');
+    await expect(taskRow(other, 'Third')).toBeVisible();
+    for (const name of ['First', 'Second', 'Third']) await expect(taskRow(other, name)).toHaveCount(1);
+    expect(documents(storage).filter(({ url }) => /\/main\/./.test(url))).toHaveLength(3);
+});
+
+test('a change on another device shows up at once', async ({ page, storage, newDevice }) => {
+    const other = await onTwoDevices(page, storage, newDevice, 'Buy bread');
+    await describeTask(other, 'Whole grain');
+    await expect(page.getByText('Whole grain', { exact: true })).toBeVisible({ timeout: 20_000 });
+    await expect(notice(page, 'another device')).toHaveCount(0);
+});
+
+test('a later change on another device replaces an edit, which can be put back', async ({ page, storage, newDevice }) => {
+    const other = await onTwoDevices(page, storage, newDevice, 'Buy bread');
+    const reconnect = await cutOff(page);
+    await describeTask(page, 'My version');
+    await synced(page);
+    await describeTask(other, 'Their version');
+    await expect.poll(() => statements(storage, 'Buy bread')).toContain('<https://schema.org/description> "Their version"');
+    await synced(other);
+
+    await reconnect();
+    await expect(page.getByText('Their version', { exact: true })).toBeVisible({ timeout: 20_000 });
+    await expect(notice(page, '"Buy bread" was also changed on another device. That version is shown now.')).toBeVisible();
+    await synced(page);
+    expect(statements(storage, 'Buy bread')).toContain('<https://schema.org/description> "Their version"');
+
+    await page.getByRole('button', { name: 'Use my version', exact: true }).click();
+    await expect(page.getByText('My version', { exact: true })).toBeVisible();
+    await expect.poll(() => statements(storage, 'Buy bread')).toContain('<https://schema.org/description> "My version"');
+    await expect(other.getByText('My version', { exact: true })).toBeVisible({ timeout: 20_000 });
+    await expect(notice(other, 'another device')).toHaveCount(0);
+});
+
+test('changes to different fields are both kept', async ({ page, storage, newDevice }) => {
+    const other = await onTwoDevices(page, storage, newDevice, 'Buy bread');
+    const reconnect = await cutOff(page);
+    await describeTask(page, 'My version');
+    await synced(page);
+    await other.getByRole('button', { name: 'Make important', exact: true }).click();
+    await expect.poll(() => statements(storage, 'Buy bread')).toContain('ical#priority');
+
+    await reconnect();
+    await expect(page.getByText('This task is marked as important')).toBeAttached({ timeout: 20_000 });
+    await expect(page.getByText('My version', { exact: true })).toBeVisible();
+    await expect.poll(() => statements(storage, 'Buy bread')).toContain('<https://schema.org/description> "My version"');
+    expect(statements(storage, 'Buy bread')).toContain('ical#priority');
+    await expect(other.getByText('My version', { exact: true })).toBeVisible({ timeout: 20_000 });
+    await expect(notice(page, 'another device')).toHaveCount(0);
+});
+
+test('a task changed here and deleted on another device can be put back', async ({ page, storage, newDevice }) => {
+    const other = await onTwoDevices(page, storage, newDevice, 'Buy bread');
+    const reconnect = await cutOff(page);
+    await describeTask(page, 'My version');
+    await synced(page);
+    await deleteTask(other);
+    await expect.poll(() => savedTask(storage, 'Buy bread')).toBeUndefined();
+
+    await reconnect();
+    await expect(notice(page, '"Buy bread" was deleted on another device after you changed it here.')).toBeVisible({ timeout: 20_000 });
+    await expect(taskRow(page, 'Buy bread')).toHaveCount(0);
+    await synced(page);
+    expect(savedTask(storage, 'Buy bread')).toBeUndefined();
+
+    await page.getByRole('button', { name: 'Use my version', exact: true }).click();
+    await expect(taskRow(page, 'Buy bread')).toBeVisible();
+    await expect.poll(() => statements(storage, 'Buy bread')).toContain('<https://schema.org/description> "My version"');
+    await expect(taskRow(other, 'Buy bread')).toBeVisible({ timeout: 20_000 });
+});
+
+test('an edit made offline makes way for a later one when the connection is back', async ({ page, storage, newDevice }) => {
+    const other = await onTwoDevices(page, storage, newDevice, 'Buy bread');
+    await page.context().setOffline(true);
+    await describeTask(page, 'My version');
+    await describeTask(other, 'Their version');
+    await expect.poll(() => statements(storage, 'Buy bread')).toContain('<https://schema.org/description> "Their version"');
+
+    await page.context().setOffline(false);
+    await expect(page.getByText('Their version', { exact: true })).toBeVisible({ timeout: 20_000 });
+    await expect(notice(page, '"Buy bread" was also changed on another device.')).toBeVisible();
+});
+
+test('a task deleted here and changed on another device ends the same on both', async ({ page, storage, newDevice }) => {
+    const other = await onTwoDevices(page, storage, newDevice, 'Buy bread');
+    const reconnect = await cutOff(page);
+    await deleteTask(page);
+    await expect(taskRow(page, 'Buy bread')).toHaveCount(0);
+    await synced(page);
+    await describeTask(other, 'Their version');
+    await expect.poll(() => statements(storage, 'Buy bread')).toContain('<https://schema.org/description> "Their version"');
+
+    await reconnect();
+    await synced(page);
+    await expect(taskRow(other, 'Buy bread')).toHaveCount(0, { timeout: 20_000 });
+    await expect(taskRow(page, 'Buy bread')).toHaveCount(0);
+    const tasks = documents(storage).filter(({ url }) => /\/main\/./.test(url));
+    expect(tasks).toHaveLength(1);
+    expect(tasks[0].resource.triples.join()).toContain('crdt/Tombstone');
+
+    await page.reload();
+    await expect(page.getByRole('heading', { name: 'Inbox' })).toBeVisible();
+    await synced(page);
+    await expect(taskRow(page, 'Buy bread')).toHaveCount(0);
+});
+
+test('an open form keeps what is typed, and takes the rest from the other device', async ({ page, storage, newDevice }) => {
+    const other = await onTwoDevices(page, storage, newDevice, 'Buy bread');
+    await page.getByRole('button', { name: 'Edit description', exact: true }).click();
+    await page.getByRole('textbox', { name: 'Description', exact: true }).fill('Whole grain');
+    await other.getByRole('button', { name: 'Edit description', exact: true }).click();
+    await other.getByRole('textbox', { name: 'Name', exact: true }).fill('Bake bread');
+    await other.getByRole('button', { name: 'Save', exact: true }).click();
+
+    await expect(page.getByRole('textbox', { name: 'Name', exact: true })).toHaveValue('Bake bread', { timeout: 20_000 });
+    await expect(page.getByRole('textbox', { name: 'Description', exact: true })).toHaveValue('Whole grain');
+    await page.getByRole('button', { name: 'Save', exact: true }).click();
+    await expect.poll(() => statements(storage, 'Bake bread')).toContain('<https://schema.org/description> "Whole grain"');
 });
 
 test.describe('without a connection', () => {

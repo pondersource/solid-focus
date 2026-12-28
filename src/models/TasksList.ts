@@ -1,8 +1,9 @@
 import { UI, translate } from '@aerogel/core';
 import { requireBootedModel } from 'soukai';
 import type { Relation } from 'soukai';
-import type { SolidContainsRelation, SolidIsContainedByRelation } from 'soukai-solid';
+import type { Operation, SolidContainsRelation, SolidIsContainedByRelation } from 'soukai-solid';
 
+import { findReplacedEdits, rememberReplacedEdits } from '@/utils/conflicts';
 import Task from '@/models/Task';
 import type Workspace from '@/models/Workspace';
 
@@ -32,6 +33,14 @@ export default class TasksList extends Model {
 
     public tasksRelationship(): Relation {
         return this.contains(Task);
+    }
+
+    public addHistoryOperations(operations: Operation[]): void {
+        const replaced = this.tracksHistory() ? findReplacedEdits(this, operations, ['name']) : {};
+
+        super.addHistoryOperations(operations);
+
+        rememberReplacedEdits(this, replaced);
     }
 
     public async edit(): Promise<void> {

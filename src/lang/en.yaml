@@ -250,6 +250,11 @@ task:
         title: Delete task
         message: This will delete your task <code>{task}</code>.
 
+conflict:
+    changed: '"{title}" was also changed on another device. That version is shown now.'
+    deleted: '"{title}" was deleted on another device after you changed it here.'
+    useMine: Use my version
+
 notFound:
     title: Are you lost?
     home: Go home
