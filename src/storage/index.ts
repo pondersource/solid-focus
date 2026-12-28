@@ -1,4 +1,6 @@
 import { Authenticator, Solid } from '@aerogel/plugin-solid';
+import { Cloud } from '@aerogel/plugin-local-first';
+import { Events } from '@aerogel/core';
 import { SolidEngine } from 'soukai-solid';
 import { fetchLoginUserProfile } from '@noeldemartin/solid-utils';
 import type { AuthSession } from '@aerogel/plugin-solid';
@@ -7,6 +9,7 @@ import type { SolidUserProfile } from '@noeldemartin/solid-utils';
 import Task from '@/models/Task';
 import TasksList from '@/models/TasksList';
 import Workspace from '@/models/Workspace';
+import Workspaces from '@/services/Workspaces';
 import type { FocusModels, FocusStorage } from './task-formats';
 import { guestData } from './guest-handoff';
 
@@ -152,9 +155,11 @@ export class RemoteStorageAuthenticator extends Authenticator {
 
         // Aerogel retries the saved login URL as a Solid issuer when this
         // authenticator cannot restore it. Adapter identities only work
-        // with a connected backend, such as LWS after interactive sign-in.
+        // with a connected backend, such as LWS after interactive sign-in, or Atomic once
+        // it has restored its connection. Failing the session prevents that retry and keeps
+        // the profile, which Focus needs to open the workspaces already on this device.
         if (Solid.previousSession?.loginUrl === storage.api.webId) {
-            Solid.setState({ previousSession: null });
+            await this.failSession(storage.api.webId, 'Connect your storage again to keep syncing');
         }
     }
 
@@ -216,9 +221,28 @@ storage.onUser((user) => {
             Solid.setState({ profiles: { ...Solid.profiles, [user.webId]: user } });
 
             await Solid.login(user.webId, { authenticator: 'remotestorage', loading: false });
+
+            if (!restored) await startSyncing();
         })
         .catch(showStorageError);
 });
+
+/**
+ * Aerogel prepares its cloud and syncs while booting with an account. A storage that connects
+ * or is restored later, such as Atomic, has missed that. Existing local workspaces are left to
+ * the cloud setup screen, which asks before uploading them.
+ */
+async function startSyncing(): Promise<void> {
+    if (!Cloud.ready && Workspaces.all.length === 0) {
+        await Events.emit('cloud:ready');
+
+        Cloud.setState({ ready: true });
+    }
+
+    await Cloud.sync();
+
+    if (Workspaces.all.length === 0) await Events.emit('landing:get-started');
+}
 
 declare module '@aerogel/plugin-solid' {
     interface Authenticators {
