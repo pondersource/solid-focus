@@ -2,11 +2,11 @@
   "core": {
     "status": "merged fork source build; not an npm release",
     "repository": "https://github.com/pondersource/remotestorage.js",
-    "baseCommit": "4c1bd158596751ce2335316b345a992761a80cbe",
+    "baseCommit": "f211bb8600fd03e40f609d4ac15e172aefe4db2b",
     "build": "npm ci && npm run build:all",
     "artifacts": {
-      "remotestorage-all.js": "2a0fb730cc1a5a042f5d3cff388ffa3f22e8ba36349c2ff04229a1afe256ed15",
-      "remotestorage-all.js.map": "c532e680d36abe32ea5be63e8615a9cfce872b14cf14eacb0222f0ef9e99b497",
+      "remotestorage-all.js": "3675836f087a8be370acfc69a26760993c505aad58ddc678c964bed57e8ab69e",
+      "remotestorage-all.js.map": "41d87ae9dd251693970210ee1516cc4c116017a7509847a2f5cedf6c0279d691",
       "remotestorage-all.js.LICENSE.txt": "6195b4dad315ff229e5ade11dcbdc157538c0fd5401d66df4d9748532e38fa86"
     }
   },
