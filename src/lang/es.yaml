@@ -250,6 +250,11 @@ task:
         title: Eliminar tarea
         message: Esto eliminará la tarea <code>{task}</code>.
 
+conflict:
+    changed: '"{title}" también se ha modificado en otro dispositivo. Ahora se muestra esa versión.'
+    deleted: '"{title}" se ha borrado en otro dispositivo después de que la modificaras aquí.'
+    useMine: Usar mi versión
+
 notFound:
     title: ¿Estás perdido?
     home: Ir al inicio

@@ -160,3 +160,50 @@ test('native task creation/edit preserves RDF and is visible to a fresh signed-i
     expect(errors).toEqual([]);
     await context.close();
 });
+
+test('a later edit in another browser is shown, and the edit it replaced can be put back', async ({ page, browser, baseURL }) => {
+    const title = 'Task edited in two browsers';
+    const describe = async (page, description) => {
+        await page.getByRole('button', { name: 'Edit description', exact: true }).click();
+        await page.getByRole('textbox', { name: 'Description', exact: true }).fill(description);
+        await page.getByRole('button', { name: 'Save', exact: true }).click();
+    };
+    const patched = (page, text) => page.waitForResponse(response => response.ok()
+        && response.request().method() === 'PATCH' && (response.request().postData() || '').includes(text));
+    const select = page => page.getByRole('button', { name: `Select task "${title}"`, exact: true }).click();
+
+    await connect(page, baseURL);
+    const created = patched(page, title);
+    await page.getByRole('textbox', { name: 'Task name' }).fill(title);
+    await page.getByRole('textbox', { name: 'Task name' }).press('Enter');
+    await created;
+    await expect(page.getByText('Online', { exact: true })).toHaveCount(1);
+    await select(page);
+
+    const context = await browser.newContext();
+    const other = await context.newPage();
+    await connect(other, baseURL);
+    await select(other);
+    await expect(other.getByText('Online', { exact: true })).toHaveCount(1);
+
+    await page.context().setOffline(true);
+    await describe(page, 'My version');
+    const theirs = patched(other, 'Their version');
+    await describe(other, 'Their version');
+    await theirs;
+
+    await page.context().setOffline(false);
+    await expect(page.getByText('Their version', { exact: true })).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByRole('alert').filter({ hasText: 'was also changed on another device' })).toBeVisible();
+    // Several syncs follow each other here. After the last one, an edit is sent by a sync of just that task.
+    await page.waitForTimeout(5000);
+    await expect(page.getByText('Online', { exact: true })).toHaveCount(1);
+    const mine = patched(page, 'My version');
+    await page.getByRole('button', { name: 'Use my version', exact: true }).click();
+    await mine;
+
+    await other.reload();
+    await select(other);
+    await expect(other.getByText('My version', { exact: true })).toBeVisible({ timeout: 20_000 });
+    await context.close();
+});

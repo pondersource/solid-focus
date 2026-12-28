@@ -17,6 +17,16 @@
     align-self: flex-end;
 }
 
+/* Messages go above the storage button, which would cover their actions. */
+[role='region'] > ol.fixed.bottom-0 {
+    bottom: var(--storage-control-height);
+}
+
+[role='region'] > ol.fixed.bottom-0 button {
+    flex: none;
+    white-space: nowrap;
+}
+
 @theme {
     --font-*: initial;
     --font-onest: 'Onest', sans-serif;

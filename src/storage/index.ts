@@ -11,7 +11,9 @@ import TasksList from '@/models/TasksList';
 import Workspace from '@/models/Workspace';
 import Workspaces from '@/services/Workspaces';
 import type { FocusModels, FocusStorage } from './task-formats';
+import { followRemoteChanges } from './remote-changes';
 import { guestData } from './guest-handoff';
+import type { StorageChange } from './remote-changes';
 
 type TasksApi = {
     nativeSolidDocuments?: boolean;
@@ -31,6 +33,8 @@ type Connection = {
     rs: {
         connected: boolean;
         backend: string;
+        tasks: { onChange(listener: (change: StorageChange) => void): void };
+        on(event: 'sync-done', listener: () => void): void;
         setBackend(name: string): void;
         solid: { setAuthURL(url: string): void; connect(): Promise<void> };
     };
@@ -57,6 +61,11 @@ export const storage = runtime.PonderSourceDomains.connectApp(runtime.PonderSour
     },
 });
 runtime.ponderStorage = storage;
+
+followRemoteChanges({
+    onChange: (listener) => storage.rs.tasks.onChange(listener),
+    onSyncDone: (listener) => storage.rs.on('sync-done', listener),
+});
 
 const CONNECTION_INTENT = 'solid-focus:storage-connection-requested';
 let restoringConnection = true;
@@ -97,6 +106,16 @@ export function openStorage(): void {
             .catch(showStorageError);
     }, 0);
 }
+
+/**
+ * A folder of the Community Solid Server keeps its ETag when a document in it changes. The browser then goes on
+ * using the old listing, and Focus reads there which tasks changed.
+ */
+const fetchFresh: typeof fetch = (input, init) => {
+    const url = input instanceof Request ? input.url : String(input);
+
+    return storage.fetch(input, url.endsWith('/') ? { ...init, cache: 'no-store' } : init);
+};
 
 export class RemoteStorageAuthenticator extends Authenticator {
 
@@ -169,8 +188,10 @@ export class RemoteStorageAuthenticator extends Authenticator {
         if (api.webId !== user.webId) throw new Error('The storage connection changed while opening the workspace');
         if (this.context === api && Solid.session?.authenticator === this) return Solid.session;
 
-        this._engine = api.openFocus({ Task, TasksList, Workspace, SolidEngine } as unknown as FocusModels)
-            .engine as SolidEngine;
+        this._engine = api.nativeSolidDocuments
+            ? new SolidEngine(fetchFresh)
+            : (api.openFocus({ Task, TasksList, Workspace, SolidEngine } as unknown as FocusModels)
+                .engine as SolidEngine);
 
         await this.initAuthenticatedFetch(storage.fetch);
 
@@ -243,6 +264,18 @@ async function startSyncing(): Promise<void> {
 
     if (Workspaces.all.length === 0) await Events.emit('landing:get-started');
 }
+
+const refreshUserProfile = Solid.refreshUserProfile.bind(Solid);
+
+/**
+ * The Synchronize button of Aerogel reads the profile again. The adapter made the profile of its virtual Pod, so
+ * there is nothing new in it, and Aerogel refuses it because it is not a complete Solid profile.
+ */
+Solid.refreshUserProfile = async () => {
+    if (Solid.user?.webId === storage.api.webId && !storage.api.nativeSolidDocuments) return;
+
+    await refreshUserProfile();
+};
 
 declare module '@aerogel/plugin-solid' {
     interface Authenticators {
