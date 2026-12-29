@@ -44399,10 +44399,57 @@ ${rawTurtle}`);
       if (current && old && JSON.stringify(current) !== JSON.stringify(old)) throw Error("Conflicting resource copies need attention");
       return { path: old ? legacy2 : compact, record: old || current, duplicate: current && old ? compact : void 0 };
     };
+    const announced = /* @__PURE__ */ new Map();
+    let writing = 0;
+    const etagOf = (value) => value?.resource?.etag ?? null;
+    client.on?.("change", ({ origin, relativePath, oldValue, newValue } = {}) => {
+      if (origin !== "remote" && origin !== "conflict" || !relativePath?.startsWith("_rs/resources/")) return;
+      const before = etagOf(oldValue), last = announced.get(relativePath);
+      announced.set(relativePath, {
+        etag: etagOf(newValue),
+        replaced: [...last?.etag === before ? last.replaced : [], before],
+        // Only a write needs the version itself, to put it back.
+        deleted: newValue === void 0,
+        record: writing ? newValue : void 0
+      });
+    });
+    const locateLatest = async (url) => {
+      for (let attempt = 0; ; attempt++) {
+        const found = await locate(url);
+        const news = announced.get(found.path);
+        if (!news) return found;
+        if (etagOf(found.record) === news.etag || !news.replaced.includes(etagOf(found.record)) || attempt === 100) {
+          if (announced.get(found.path) === news) announced.delete(found.path);
+          else continue;
+          return found;
+        }
+        await new Promise((resolve) => setTimeout(resolve, 10));
+      }
+    };
+    const isUnseen = (record, seen) => seen !== void 0 && etagOf(record) !== seen;
+    const writeOver = async (url, seen, write3) => {
+      writing++;
+      try {
+        return await writeUnlessUnseen(url, seen, write3);
+      } finally {
+        writing--;
+      }
+    };
+    const writeUnlessUnseen = async (url, seen, write3) => {
+      const existing = await locateLatest(url), { path } = existing;
+      if (isUnseen(existing.record, seen)) return false;
+      await write3(existing);
+      const news = announced.get(path);
+      announced.delete(path);
+      if (seen === void 0 || !news?.replaced.includes(seen)) return true;
+      if (news.deleted) await client.remove(path);
+      else await client.storeObject("rdf-resource", path, news.record);
+      return false;
+    };
     let queue = Promise.resolve();
     return {
       async get(url) {
-        const { record } = await locate(url);
+        const { record } = await locateLatest(url);
         if (!record) return void 0;
         const resource = { ...record.resource };
         if (!["container", "rdf", "file"].includes(resource.kind) || typeof resource.etag !== "string") throw Error("Invalid module resource record");
@@ -44414,7 +44461,10 @@ ${rawTurtle}`);
         delete resource.base64;
         return resource;
       },
-      async set(url, value) {
+      /** `seen` is the etag of the version that this one is based on, or null when
+       * there was none. If the record is another version by now, it is kept and the
+       * answer is false. Without `seen`, any version is replaced. */
+      async set(url, value, seen) {
         const resource = { ...value };
         if (resource.kind === "file") {
           let text2 = "";
@@ -44422,14 +44472,17 @@ ${rawTurtle}`);
           resource.base64 = btoa(text2);
           delete resource.bytes;
         }
-        const existing = await locate(url);
-        if (existing.duplicate) throw Error("Duplicate resource copies must be reconciled before editing");
-        await client.storeObject("rdf-resource", existing.path, { ...existing.record, url, resource });
+        return writeOver(url, seen, async (existing) => {
+          if (existing.duplicate) throw Error("Duplicate resource copies must be reconciled before editing");
+          await client.storeObject("rdf-resource", existing.path, { ...existing.record, url, resource });
+        });
       },
-      async delete(url) {
-        const existing = await locate(url);
-        await client.remove(existing.path);
-        if (existing.duplicate) await client.remove(existing.duplicate);
+      /** `seen` and the answer are those of `set`. */
+      async delete(url, seen) {
+        return writeOver(url, seen, async (existing) => {
+          await client.remove(existing.path);
+          if (existing.duplicate) await client.remove(existing.duplicate);
+        });
       },
       async urls() {
         const urls = [];
@@ -44488,6 +44541,7 @@ ${rawTurtle}`);
   var LDP = "http://www.w3.org/ns/ldp#";
   var PIM_STORAGE = "http://www.w3.org/ns/pim/space#Storage";
   var RDF_TYPE = "http://www.w3.org/1999/02/22-rdf-syntax-ns#type";
+  var ATTEMPTS = 5;
   function createLocalPod({ root, store, newEtag }) {
     return async (input, init) => {
       const url = withoutFragment(String(input instanceof Request ? input.url : input));
@@ -44511,7 +44565,7 @@ ${rawTurtle}`);
         throw error;
       }
     };
-    async function handle(request) {
+    async function handle(request, attempt = 1) {
       const { url, method, headers } = request;
       const current = await store.get(url);
       if (method === "GET" || method === "HEAD") return read(url, method, headers, current);
@@ -44533,23 +44587,28 @@ ${rawTurtle}`);
           if (!current || current.kind !== "container" || typeof request.body !== "string") return answer(url, 409);
           const triples2 = await patched(url, current.triples ?? [], request.body);
           if (!triples2) return answer(url, 400);
-          await store.set(url, { ...current, triples: triples2, etag: newEtag() });
+          if (await store.set(url, { ...current, triples: triples2, etag: newEtag() }, current.etag) === false)
+            return overtaken(request, current, attempt);
           return answer(url, 205);
         }
         if (method !== "PUT" || current !== void 0) return answer(url, 409);
         const triples = typeof request.body === "string" ? await parsed(url, request.body) : [];
         if (!triples) return answer(url, 400);
-        await create(url, { kind: "container", etag: newEtag(), triples: [...triples] });
-        return answer(url, 201);
+        const created = await create(url, { kind: "container", etag: newEtag(), triples: [...triples] });
+        return answer(url, created ? 201 : 412);
       }
       const next = await written(request, current);
       if (next instanceof Response) return next;
       if (current === void 0) {
-        await create(url, next);
+        if (!await create(url, next)) return overtaken(request, current, attempt);
         return answer(url, 201);
       }
-      await store.set(url, next);
+      if (await store.set(url, next, current.etag) === false) return overtaken(request, current, attempt);
       return answer(url, 205);
+    }
+    async function overtaken(request, current, attempt) {
+      const gone = current !== void 0 && await store.get(request.url) === void 0;
+      return request.method !== "PATCH" || gone || attempt === ATTEMPTS ? answer(request.url, 412) : handle(request, attempt + 1);
     }
     async function read(url, method, headers, current) {
       if (current === void 0) return answer(url, 404);
@@ -44573,7 +44632,7 @@ ${rawTurtle}`);
       if (current === void 0) return answer(url, 404);
       if (url === root) return answer(url, 405);
       if (current.kind === "container" && (await childrenOf(url)).length > 0) return answer(url, 409);
-      await store.delete(url);
+      if (await store.delete(url, current.etag) === false) return answer(url, 412);
       await touch(parentOf(url));
       return answer(url, 205);
     }
@@ -44604,10 +44663,14 @@ ${rawTurtle}`);
           await create(parent, { kind: "container", etag: newEtag() });
         else await touch(parent);
       }
-      await store.set(url, resource);
+      return await store.set(url, resource, null) !== false;
     }
     async function touch(container) {
-      await store.set(container, { ...await store.get(container), etag: newEtag() });
+      for (let attempt = 1; attempt <= ATTEMPTS; attempt++) {
+        const current = await store.get(container);
+        if (current === void 0) return;
+        if (await store.set(container, { ...current, etag: newEtag() }, current.etag) !== false) return;
+      }
     }
     async function childrenOf(container) {
       return (await store.urls()).filter((candidate) => parentOf(candidate) === container).sort();

@@ -24,8 +24,8 @@
   "modules": {
     "status": "merged fork source build",
     "repository": "https://github.com/pondersource/data-modules",
-    "baseCommit": "37f12156be89128f7bdb0f21471d680ede977b52",
+    "baseCommit": "bdfc694d4a91fc3090e830df36611307e6a0ecd6",
     "artifact": "domains.js",
-    "sha256": "952662ba9b9ffbc90a2f31006590e684beb48499bb5e095c405920ba3888ea9f"
+    "sha256": "4ead1633e25c4506ef51f6482ab9a0a1d2595403d478dfeff2c7f5e74540c6e8"
   }
 }
