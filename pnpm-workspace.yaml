@@ -5,4 +5,5 @@ allowBuilds:
   vue-demi: true
 
 patchedDependencies:
+  '@aerogel/plugin-local-first@0.1.2': patches/@aerogel__plugin-local-first@0.1.2.patch
   soukai-solid@0.7.1: patches/soukai-solid@0.7.1.patch

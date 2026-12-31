@@ -15,7 +15,6 @@ export interface LandingContext {
 declare module '@aerogel/core' {
     interface EventsPayload {
         'landing:get-started': void;
-        'landing:log-in': void;
         'landing:ready': void;
         'landing:reset': void;
     }

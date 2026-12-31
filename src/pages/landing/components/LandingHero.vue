@@ -90,14 +90,6 @@
                                     >
                                         {{ $t('landing.getStarted.cta') }}
                                     </Button>
-                                    <Button
-                                        variant="ghost"
-                                        class="bg-white/50 px-3.5 py-2.5 text-sm font-semibold"
-                                        @click="$events.emit('landing:log-in')"
-                                    >
-                                        <span>{{ $t('landing.logIn.cta') }}</span>
-                                        <i-zondicons-arrow-right class="ml-1.5 size-3" />
-                                    </Button>
                                 </div>
                             </ScrollTransition>
                         </div>
@@ -108,13 +100,6 @@
                         :class="{ 'absolute top-0': !$solid.hasLoggedIn() }"
                     >
                         <LandingGetStarted />
-                    </div>
-                    <div
-                        v-else-if="content === 'log-in'"
-                        v-measure="(size: ElementSize) => (logInFormSize = size)"
-                        class="absolute top-0"
-                    >
-                        <LandingLogIn />
                     </div>
                 </TransitionGroup>
             </div>
@@ -194,9 +179,8 @@ const $arrow = useTemplateRef('$arrowRef');
 const initialContentSize = ref<ElementSize>();
 const ctaSize = ref<ElementSize>();
 const getStartedFormSize = ref<ElementSize>();
-const logInFormSize = ref<ElementSize>();
 const windowDimensions = useWindowDimensions();
-const content = ref<'initial' | 'get-started' | 'log-in'>(Solid.hasLoggedIn() ? 'get-started' : 'initial');
+const content = ref<'initial' | 'get-started'>(Solid.hasLoggedIn() ? 'get-started' : 'initial');
 const scrollY = useScrollY();
 const contentStyles = computed(() => {
     if (Solid.hasLoggedIn()) {
@@ -211,10 +195,6 @@ const contentStyles = computed(() => {
         'get-started': {
             width: `${getStartedFormSize.value?.width}px`,
             height: `${getStartedFormSize.value?.height}px`,
-        },
-        'log-in': {
-            width: `${logInFormSize.value?.width}px`,
-            height: `${logInFormSize.value?.height}px`,
         },
     }[content.value];
 });
@@ -259,11 +239,11 @@ function showFeatures() {
     });
 }
 
-async function showForm(name: 'get-started' | 'log-in') {
+async function showForm() {
     await scrollToHero();
 
     showingForm.value = true;
-    content.value = name;
+    content.value = 'get-started';
 }
 
 async function hideForm() {
@@ -284,8 +264,7 @@ onMounted(async () => {
     Events.emit('landing:ready');
 });
 
-useEvent('landing:get-started', () => showForm('get-started'));
-useEvent('landing:log-in', () => showForm('log-in'));
+useEvent('landing:get-started', showForm);
 useEvent('landing:reset', hideForm);
 </script>
 

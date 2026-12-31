@@ -61,16 +61,7 @@ async function configure(page, options) {
 }
 
 async function connect(page, account) {
-    const login = page.getByRole('button', { name: 'Log in', exact: true }).first();
-    const configuration = page.getByRole('button', { name: 'Configuration', exact: true });
-    await expect(login.or(configuration)).toBeVisible();
-    if (await login.isVisible()) {
-        await login.click();
-        await page.getByRole('button', { name: 'Connect storage', exact: true }).click();
-    } else {
-        await configuration.click();
-        await page.getByText('Connect account', { exact: true }).click();
-    }
+    await page.getByRole('heading', { name: 'Connect your storage', exact: true }).click();
 
     await page.locator('.rs-choose-lws').click();
     await page.locator('[name="rs-lws-address"]').fill(account.pod);

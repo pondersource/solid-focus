@@ -8,8 +8,7 @@ async function connect(page, baseURL) {
         await page.context().grantPermissions(['local-network-access'], { origin: new URL(baseURL).origin });
     }
     await page.goto(baseURL);
-    await page.getByRole('button', { name: 'Log in', exact: true }).first().click();
-    await page.getByRole('button', { name: 'Connect storage', exact: true }).click();
+    await page.getByRole('heading', { name: 'Connect your storage', exact: true }).click();
     await page.locator('.rs-choose-solid').click();
     await page.locator('[name="rs-provider-address"]').fill(provider);
     await page.locator('.rs-solid-connect').click();
@@ -54,8 +53,7 @@ test('complete guest archive survives transfer into a fresh browser without auth
     await page.getByRole('textbox', { name: 'Task name' }).fill('Transfer this complete guest project');
     await page.getByRole('textbox', { name: 'Task name' }).press('Enter');
     await expect(page.getByText('Transfer this complete guest project', { exact: true })).toBeVisible();
-    await page.getByRole('button', { name: 'Configuration', exact: true }).click();
-    await page.getByText('Connect account', { exact: true }).click();
+    await page.getByRole('heading', { name: 'Connect your storage', exact: true }).click();
     await page.locator('.rs-choose-nextgraph').click();
     await expect(page.locator('[name=rs-nextgraph-wallet]')).toHaveValue('https://nextgraph.net');
     await page.locator('.rs-nextgraph-connect').click();

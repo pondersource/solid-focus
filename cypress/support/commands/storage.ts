@@ -24,3 +24,9 @@ export function resumeSolidStorage(): void {
     cy.location('origin', { timeout: 20000 }).should('eq', new URL(Cypress.config('baseUrl') as string).origin);
     cy.window().its('ponderStorage.rs.connected', { timeout: 20000 }).should('eq', true);
 }
+
+/** The storage widget is where people log out. Focus still asks before it removes their data from this device. */
+export function disconnectStorage(): void {
+    cy.get('.rs-widget').click();
+    cy.get('.rs-box-connected .rs-disconnect').click();
+}
