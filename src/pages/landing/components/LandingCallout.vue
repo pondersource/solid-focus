@@ -19,10 +19,6 @@
             <Button class="px-3.5 py-2.5 text-sm font-semibold" @click="$events.emit('landing:get-started')">
                 {{ $t('landing.getStarted.cta') }}
             </Button>
-            <Button variant="ghost" class="px-3.5 py-2.5 text-sm font-semibold" @click="$events.emit('landing:log-in')">
-                <span>{{ $t('landing.logIn.cta') }}</span>
-                <i-zondicons-arrow-right class="ml-1.5 size-3" />
-            </Button>
         </div>
     </div>
 </template>

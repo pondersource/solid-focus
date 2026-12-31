@@ -1,0 +1,26 @@
+diff --git a/dist/aerogel-plugin-local-first.js b/dist/aerogel-plugin-local-first.js
+index 6fb659782c0c4ef0471f98cac1e00c8e4aaa1e28..342f0bda1edb3599fa73474350400cbe5da47205 100644
+--- a/dist/aerogel-plugin-local-first.js
++++ b/dist/aerogel-plugin-local-first.js
+@@ -1714,7 +1714,7 @@ const ne = J({ name: "ion-warning", render: Bn }), jn = { class: "relative flex
+               ]),
+               _: 1
+             })),
+-            r.$cloud.syncing ? x("", !0) : (p(), A(u(N), {
++            r.$cloud.syncing || r.$solid.isLoggedIn() ? x("", !0) : (p(), A(u(N), {
+               key: 4,
+               variant: "secondary",
+               onClick: c[10] || (c[10] = (g) => r.$solid.logout())
+diff --git a/src/components/AccountModal.vue b/src/components/AccountModal.vue
+index e55bd5095568b354ec7c50212b8d15d24c9b2133..64266b0956b18f2665fb7cac8aea2bb47ec330bf 100644
+--- a/src/components/AccountModal.vue
++++ b/src/components/AccountModal.vue
+@@ -148,7 +148,7 @@
+                 <IconCloudUpload class="size-5" />
+                 <span>{{ $td('cloud.setup.submit', 'Back up now') }}</span>
+             </Button>
+-            <Button v-if="!$cloud.syncing" variant="secondary" @click="$solid.logout()">
++            <Button v-if="!$cloud.syncing && !$solid.isLoggedIn()" variant="secondary" @click="$solid.logout()">
+                 <IconLogout class="size-5" />
+                 <span>{{ $cloud.ready ? $td('cloud.logOut', 'Log out') : $td('cloud.disconnect', 'Disconnect') }}</span>
+             </Button>

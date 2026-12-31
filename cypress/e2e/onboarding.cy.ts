@@ -30,7 +30,6 @@ describe('Onboarding', () => {
         cy.intercept('PATCH', podUrl('/tasks/main/*')).as('createTask');
 
         // Act
-        cy.press('Log in');
         cy.connectSolidStorage();
         cy.ariaInput('Task name').type('Cook Ramen{enter}');
         cy.waitSync();
@@ -79,7 +78,6 @@ describe('Onboarding', () => {
         cy.intercept('PATCH', podUrl('/work/*')).as('createTask');
 
         // Act
-        cy.press('Log in');
         cy.connectSolidStorage();
         cy.press('Advanced options', 'summary');
         cy.ariaInput('Task name').type('Reply to support emails');
@@ -141,7 +139,6 @@ describe('Onboarding', () => {
         cy.solidCreateDocument('/tasks/household/tomatoes', 'turtle/task.ttl', { name: 'Tomatoes' });
 
         // Act
-        cy.press('Log in');
         cy.connectSolidStorage();
 
         // Assert

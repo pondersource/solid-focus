@@ -5,6 +5,7 @@ settings:
   excludeLinksFromLockfile: false
 
 patchedDependencies:
+  '@aerogel/plugin-local-first@0.1.2': eda94ab0f10122599b5841579dc258da012ced4c1f5cb000adfe8353f62ca589
   soukai-solid@0.7.1: ab9fc863d87ded918854726bf528ef66cc842b9ff7c2c53d4ca1ca168f9b8479
 
 importers:
@@ -19,7 +20,7 @@ importers:
         version: 0.1.2(@aerogel/core@0.1.2(@tailwindcss/forms@0.5.10(tailwindcss@4.1.18))(@tailwindcss/typography@0.5.19(tailwindcss@4.1.18))(tailwindcss@4.1.18)(typescript@5.9.3)(vue@3.5.25(typescript@5.9.3)))
       '@aerogel/plugin-local-first':
         specifier: 0.1.2
-        version: 0.1.2(310b2b9ff1ff09478cdd9e026d2c1e93)
+        version: 0.1.2(patch_hash=eda94ab0f10122599b5841579dc258da012ced4c1f5cb000adfe8353f62ca589)(310b2b9ff1ff09478cdd9e026d2c1e93)
       '@aerogel/plugin-routing':
         specifier: 0.1.2
         version: 0.1.2(@aerogel/core@0.1.2(@tailwindcss/forms@0.5.10(tailwindcss@4.1.18))(@tailwindcss/typography@0.5.19(tailwindcss@4.1.18))(tailwindcss@4.1.18)(typescript@5.9.3)(vue@3.5.25(typescript@5.9.3)))(@aerogel/plugin-soukai@0.1.2(@aerogel/core@0.1.2(@tailwindcss/forms@0.5.10(tailwindcss@4.1.18))(@tailwindcss/typography@0.5.19(tailwindcss@4.1.18))(tailwindcss@4.1.18)(typescript@5.9.3)(vue@3.5.25(typescript@5.9.3)))(soukai@0.7.1))(@aerogel/vite@0.1.2-next.0532ffc3845be5e86d770e8e823f5216ef34dfbf(@babel/parser@7.29.15)(@nuxt/kit@3.20.2)(supports-color@8.1.1)(vite@6.4.1(@types/node@20.19.27)(jiti@2.6.1)(lightningcss@1.30.2)(terser@5.51.4)(yaml@2.8.2))(vue@3.5.25(typescript@5.9.3))(workbox-build@7.4.1(supports-color@8.1.1))(workbox-window@7.4.1))(vue-router@4.6.4(vue@3.5.25(typescript@5.9.3)))
@@ -6823,7 +6824,7 @@ snapshots:
       '@aerogel/core': 0.1.2(@tailwindcss/forms@0.5.10(tailwindcss@4.1.18))(@tailwindcss/typography@0.5.19(tailwindcss@4.1.18))(tailwindcss@4.1.18)(typescript@5.9.3)(vue@3.5.25(typescript@5.9.3))
       '@noeldemartin/utils': 0.7.3
 
-  '@aerogel/plugin-local-first@0.1.2(310b2b9ff1ff09478cdd9e026d2c1e93)':
+  '@aerogel/plugin-local-first@0.1.2(patch_hash=eda94ab0f10122599b5841579dc258da012ced4c1f5cb000adfe8353f62ca589)(310b2b9ff1ff09478cdd9e026d2c1e93)':
     dependencies:
       '@aerogel/core': 0.1.2(@tailwindcss/forms@0.5.10(tailwindcss@4.1.18))(@tailwindcss/typography@0.5.19(tailwindcss@4.1.18))(tailwindcss@4.1.18)(typescript@5.9.3)(vue@3.5.25(typescript@5.9.3))
       '@aerogel/plugin-solid': 0.1.2(@aerogel/core@0.1.2(@tailwindcss/forms@0.5.10(tailwindcss@4.1.18))(@tailwindcss/typography@0.5.19(tailwindcss@4.1.18))(tailwindcss@4.1.18)(typescript@5.9.3)(vue@3.5.25(typescript@5.9.3)))(@aerogel/plugin-soukai@0.1.2(@aerogel/core@0.1.2(@tailwindcss/forms@0.5.10(tailwindcss@4.1.18))(@tailwindcss/typography@0.5.19(tailwindcss@4.1.18))(tailwindcss@4.1.18)(typescript@5.9.3)(vue@3.5.25(typescript@5.9.3)))(soukai@0.7.1))(@aerogel/vite@0.1.2-next.0532ffc3845be5e86d770e8e823f5216ef34dfbf(@babel/parser@7.29.15)(@nuxt/kit@3.20.2)(supports-color@8.1.1)(vite@6.4.1(@types/node@20.19.27)(jiti@2.6.1)(lightningcss@1.30.2)(terser@5.51.4)(yaml@2.8.2))(vue@3.5.25(typescript@5.9.3))(workbox-build@7.4.1(supports-color@8.1.1))(workbox-window@7.4.1))(encoding@0.1.13)(soukai-solid@0.7.1(patch_hash=ab9fc863d87ded918854726bf528ef66cc842b9ff7c2c53d4ca1ca168f9b8479)(soukai@0.7.1)(web-streams-polyfill@3.3.3))(soukai@0.7.1)(web-streams-polyfill@3.3.3)

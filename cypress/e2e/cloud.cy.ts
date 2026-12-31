@@ -12,7 +12,6 @@ describe('Cloud', () => {
 
     it('Syncs updates', () => {
         // Arrange
-        cy.press('Log in');
         cy.connectSolidStorage();
         cy.intercept('PATCH', podUrl('/tasks/main/*')).as('initialTask');
         cy.ariaInput('Task name').type('Sync updates{enter}');
@@ -56,7 +55,6 @@ describe('Cloud', () => {
 
     it('Syncs deleted tasks', () => {
         // Arrange
-        cy.press('Log in');
         cy.connectSolidStorage();
         cy.intercept('PATCH', podUrl('/tasks/main/*')).as('initialTask');
         cy.ariaInput('Task name').type('To delete{enter}');
@@ -108,7 +106,6 @@ describe('Cloud', () => {
 
     it('Syncs new workspaces and lists', () => {
         // Arrange
-        cy.press('Log in');
         cy.connectSolidStorage();
         cy.ariaInput('Task name').type('Sync updates{enter}');
         cy.waitSync();
@@ -150,7 +147,6 @@ describe('Cloud', () => {
 
     it('Syncs list updates', () => {
         // Arrange
-        cy.press('Log in');
         cy.connectSolidStorage();
         cy.ariaInput('Task name').type('Hello{enter}');
         cy.waitSync();
@@ -198,8 +194,6 @@ describe('Cloud', () => {
 
         cy.press('Get started');
         cy.ariaInput('Task name').type('Onboarding task{enter}');
-        cy.ariaLabel('Configuration').click();
-        cy.press('Connect account');
         cy.connectSolidStorage();
 
         // Act
@@ -248,8 +242,6 @@ describe('Cloud', () => {
         cy.intercept('PATCH', podUrl('/languages/japanese/manga/*')).as('createMangaTask');
 
         cy.createStubs();
-        cy.ariaLabel('Configuration').click();
-        cy.press('Connect account');
         cy.connectSolidStorage();
 
         // Act
@@ -291,8 +283,6 @@ describe('Cloud', () => {
         cy.solidUpdateDocument('/profile/card', 'sparql/declare-type-index.sparql');
 
         cy.createStubs();
-        cy.ariaLabel('Configuration').click();
-        cy.press('Connect account');
         cy.connectSolidStorage();
 
         // Act
@@ -312,8 +302,6 @@ describe('Cloud', () => {
         // Arrange
         cy.press('Get started');
         cy.ariaInput('Task name').type('Onboarding task{enter}');
-        cy.ariaLabel('Configuration').click();
-        cy.press('Connect account');
         cy.connectSolidStorage();
 
         // Act
@@ -337,7 +325,6 @@ describe('Cloud', () => {
 
     it('Creates lists with unicode characters', () => {
         // Arrange
-        cy.press('Log in');
         cy.connectSolidStorage();
 
         // Ideally, we'd test task names with unicode characters as well, but the following causes an
@@ -369,14 +356,12 @@ describe('Cloud', () => {
 
     it('Wipes data on log out', () => {
         // Arrange.
-        cy.press('Log in');
         cy.connectSolidStorage();
         cy.ariaInput('Task name').type('Testing{enter}');
         cy.waitSync();
 
         // Act
-        cy.ariaLabel('Open account').click();
-        cy.press('Log out');
+        cy.disconnectStorage();
         cy.see('Log out from this device?');
         cy.press('Log out');
 

@@ -79,10 +79,17 @@ if (storageHost) {
     storageHost.addEventListener(
         'click',
         (event) => {
-            if (
-                event.target instanceof Element &&
-                event.target.closest('[class*="rs-choose-"], .rs-connect, .rs-solid-connect, .rs-lws-connect')
-            ) {
+            if (!(event.target instanceof Element)) return;
+
+            if (event.target.closest('.rs-disconnect') && Solid.hasLoggedIn()) {
+                // Logging out removes the tasks from this device, so Focus asks before the widget disconnects.
+                event.stopPropagation();
+                logout().catch(showStorageError);
+
+                return;
+            }
+
+            if (event.target.closest('[class*="rs-choose-"], .rs-connect, .rs-solid-connect, .rs-lws-connect')) {
                 sessionStorage.setItem(CONNECTION_INTENT, 'true');
             }
         },
@@ -91,6 +98,13 @@ if (storageHost) {
     new ResizeObserver(() => {
         document.documentElement.style.setProperty('--storage-control-height', `${storageHost.offsetHeight}px`);
     }).observe(storageHost);
+}
+
+async function logout(): Promise<void> {
+    await Solid.logout();
+
+    // Without an open session, Solid.logout() leaves the storage connected.
+    if (!Solid.hasLoggedIn()) storage.disconnect();
 }
 
 /** Open after the originating click has passed the widget's outside-click listener. */

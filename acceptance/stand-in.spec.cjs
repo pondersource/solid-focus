@@ -111,9 +111,23 @@ async function onTwoDevices(page, storage, newDevice, name) {
 }
 
 async function connect(page, storage) {
+    await page.getByRole('heading', { name: 'Connect your storage', exact: true }).click();
     await page.locator('.rs-choose-rs').click();
     await page.getByPlaceholder('user@provider.com').fill(storage.userAddress);
     await page.getByRole('button', { name: 'Connect', exact: true }).click();
+}
+
+/** Presses the disconnect button of the storage widget, and returns the question that Focus asks then. */
+async function disconnect(page) {
+    const button = page.locator('.rs-box-connected .rs-disconnect');
+    // The widget closes itself after a while, and on a click elsewhere.
+    await expect(async () => {
+        if (await page.locator('.rs-widget.rs-closed').count()) await page.locator('.rs-widget').click({ timeout: 1000 });
+        await button.click({ timeout: 1000 });
+    }).toPass({ timeout: 15_000 });
+    const question = page.getByRole('dialog').or(page.getByRole('alertdialog')).filter({ hasText: 'Log out from this device?' });
+    await expect(question).toBeVisible();
+    return question;
 }
 
 test('a task is saved, and its changes follow', async ({ page, storage }) => {
@@ -383,8 +397,6 @@ test.describe('without a connection', () => {
         await page.getByRole('button', { name: 'Get started', exact: true }).first().click();
         await addTask(page, 'Made before connecting');
 
-        await page.getByRole('button', { name: 'Configuration', exact: true }).click();
-        await page.getByText('Connect account', { exact: true }).click();
         await connect(page, storage);
         await page.getByRole('button', { name: 'Back up now', exact: true }).click();
         await expect.poll(() => savedTask(storage, 'Made before connecting')?.url).toContain(root + 'tasks/main/');
@@ -398,18 +410,30 @@ test.describe('without a connection', () => {
         await saved(first, storage, 'Already in the storage');
 
         await page.goto('./');
-        await page.getByRole('button', { name: 'Log in', exact: true }).first().click();
-        await page.getByRole('button', { name: 'Connect storage', exact: true }).click();
+        await expect(page.getByRole('button', { name: 'Get started', exact: true }).first()).toBeVisible();
+        await expect(page.getByRole('button', { name: 'Log in', exact: true })).toHaveCount(0);
         await connect(page, storage);
         // With rs.js, the browser comes back from the login page at this point.
         await restart(page, storage);
         await expect(taskRow(page, 'Already in the storage')).toBeVisible();
 
+        // The storage widget is the only place to log out, and it asks first.
+        await synced(page);
         await page.getByRole('button', { name: 'Open account', exact: true }).click();
-        await page.getByRole('button', { name: 'Log out', exact: true }).click();
-        await page.getByRole('dialog').or(page.getByRole('alertdialog'))
-            .filter({ hasText: 'Log out from this device?' })
-            .getByRole('button', { name: 'Log out', exact: true }).click();
+        const account = page.getByRole('dialog', { name: 'Account' });
+        await expect(account.getByRole('button', { name: 'Synchronize', exact: true })).toBeVisible();
+        await expect(account.getByRole('button', { name: 'Log out', exact: true })).toHaveCount(0);
+        await page.keyboard.press('Escape');
+        await expect(account).toHaveCount(0);
+
+        const question = await disconnect(page);
+        await question.getByRole('button', { name: 'Cancel', exact: true }).click();
+        await expect(question).toHaveCount(0);
+        await expect(taskRow(page, 'Already in the storage')).toBeVisible();
+        expect(await page.evaluate(() => window.ponderStorage.rs.connected)).toBe(true);
+
+        await (await disconnect(page)).getByRole('button', { name: 'Log out', exact: true }).click();
+        await expect.poll(() => page.evaluate(() => window.ponderStorage.rs.connected)).toBe(false);
         await expect(page.getByRole('button', { name: 'Get started', exact: true }).first()).toBeVisible();
         await expect(taskRow(page, 'Already in the storage')).toHaveCount(0);
         expect(savedTask(storage, 'Already in the storage')).toBeDefined();

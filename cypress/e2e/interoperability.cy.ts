@@ -19,7 +19,6 @@ describe('Interoperability', () => {
         cy.intercept('PATCH', podUrl('/settings/privateTypeIndex')).as('registerWorkspace');
 
         // Act - Log in & postpone migration
-        cy.press('Log in');
         cy.connectSolidStorage();
         cy.waitSync();
 
@@ -101,7 +100,6 @@ describe('Interoperability', () => {
 
         cy.intercept('PATCH', podUrl('/settings/privateTypeIndex')).as('registerWorkspace');
 
-        cy.press('Log in');
         cy.connectSolidStorage();
         cy.waitSync();
 
@@ -156,7 +154,6 @@ describe('Interoperability', () => {
         );
 
         // Act
-        cy.press('Log in');
         cy.connectSolidStorage();
 
         // Assert
@@ -183,7 +180,6 @@ describe('Interoperability', () => {
         );
 
         // Act
-        cy.press('Log in');
         cy.connectSolidStorage();
 
         // Assert
@@ -198,7 +194,6 @@ describe('Interoperability', () => {
         cy.solidCreateDocument('/tasks/legacy-task', 'turtle/legacy-task.ttl');
         cy.solidUpdateDocument('/profile/card', 'sparql/prepare-legacy-profile.sparql');
 
-        cy.press('Log in');
         cy.connectSolidStorage();
         cy.waitSync();
 
@@ -234,7 +229,6 @@ describe('Interoperability', () => {
         cy.solidUpdateDocument('/profile/card', 'sparql/prepare-legacy-profile.sparql');
 
         // Arrange - Log in
-        cy.press('Log in');
         cy.connectSolidStorage();
         cy.waitSync();
 

@@ -16,17 +16,7 @@ async function connect(page, baseURL) {
     }
 
     await page.goto(baseURL);
-    const login = page.getByRole('button', { name: 'Log in', exact: true }).first();
-    const configuration = page.getByRole('button', { name: 'Configuration', exact: true });
-
-    await expect(login.or(configuration)).toBeVisible();
-    if (await login.isVisible()) {
-        await login.click();
-        await page.getByRole('button', { name: 'Connect storage', exact: true }).click();
-    } else {
-        await configuration.click();
-        await page.getByText('Connect account', { exact: true }).click();
-    }
+    await page.getByRole('heading', { name: 'Connect your storage', exact: true }).click();
 
     await page.locator('.rs-choose-rs').click();
     await page.locator('[name="rs-user-address"]').fill(username + '@' + new URL(origin).host);
@@ -41,8 +31,8 @@ async function connect(page, baseURL) {
 
 async function disconnect(page) {
     await expect(page.getByText('Online', { exact: true })).toHaveCount(1, { timeout: 20_000 });
-    await page.getByRole('button', { name: 'Open account', exact: true }).click();
-    await page.getByRole('button', { name: 'Log out', exact: true }).click({ timeout: 10_000 });
+    await page.locator('.rs-widget').click();
+    await page.locator('.rs-box-connected .rs-disconnect').click({ timeout: 10_000 });
     await page.getByRole('dialog').or(page.getByRole('alertdialog'))
         .filter({ hasText: 'Log out from this device?' })
         .getByRole('button', { name: 'Log out', exact: true }).click({ timeout: 10_000 });
